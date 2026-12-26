@@ -1,0 +1,3567 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kalkulator Ovulasi &amp; Masa Subur Promil</title>
+  <!-- Font Inter untuk tipografi modern yang bersih dan mudah dibaca -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- D3.js v7 CDN untuk visualisasi grafik Suhu Basal Tubuh (BBT) interaktif -->
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script>
+    // Konfigurasi font Inter, mode gelap berbasis class, dan warna kustom Tailwind
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            blush: {
+              50: '#fff5f7',
+              100: '#ffe4ea',
+              200: '#fecdd8',
+              300: '#fda4b8',
+              400: '#fb7192',
+              500: '#f43f6b',
+              600: '#e11d52',
+              700: '#be1241',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Pengaturan dasar yang halus untuk scroll, input range, dan animasi transisi */
+    html {
+      scroll-behavior: smooth;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 0% 0%, rgba(254, 205, 216, 0.35), transparent 40%),
+        radial-gradient(circle at 100% 10%, rgba(167, 243, 208, 0.28), transparent 38%),
+        #fdf8f7;
+      color: #1f2937;
+    }
+
+    /* Styling kustom untuk range slider agar nyaman disentuh di perangkat mobile */
+    input[type='range'].custom-range {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 9999px;
+      background: #e5e7eb;
+      outline: none;
+    }
+    input[type='range'].custom-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background: #e11d52;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(225, 29, 82, 0.35);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type='range'].custom-range::-webkit-slider-thumb:hover {
+      transform: scale(1.08);
+    }
+    input[type='range'].custom-range::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background: #e11d52;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(225, 29, 82, 0.35);
+      cursor: pointer;
+    }
+
+    /* Transisi lembut untuk pergantian panel tab dan modal */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.25s ease-out;
+    }
+
+    /* Pola garis putus-putus halus untuk prediksi haid berikutnya */
+    .period-predicted {
+      border: 1.5px dashed #f43f6b;
+      background-color: #fff5f7;
+    }
+
+    /* Efek ring halus saat tanggal dipilih */
+    .day-selected {
+      box-shadow: 0 0 0 2.5px #1f2937;
+    }
+
+    /* Animasi denyut lembut pada status hari ovulasi */
+    @keyframes softPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(13, 148, 136, 0.45);
+      }
+      50% {
+        box-shadow: 0 0 0 6px rgba(13, 148, 136, 0);
+      }
+    }
+    .ovulation-pulse {
+      animation: softPulse 2.4s infinite;
+    }
+
+    /* =======================================================================
+       TEMA MODE GELAP (Aktif saat <html class="dark">)
+       Menggunakan spesifisitas html.dark agar selalu konsisten di atas CDN
+       ======================================================================= */
+    html.dark body {
+      background:
+        radial-gradient(circle at 0% 0%, rgba(225, 29, 82, 0.16), transparent 42%),
+        radial-gradient(circle at 100% 10%, rgba(20, 184, 166, 0.15), transparent 40%),
+        #0e141b;
+      color: #e2e8f0;
+    }
+    html.dark input,
+    html.dark select,
+    html.dark textarea {
+      color-scheme: dark;
+    }
+    html.dark input[type='range'].custom-range {
+      background: #2b3644;
+    }
+    html.dark input[type='range'].custom-range::-webkit-slider-thumb {
+      border-color: #182028;
+    }
+    html.dark input[type='range'].custom-range::-moz-range-thumb {
+      border-color: #182028;
+    }
+
+    /* Permukaan kartu & latar netral */
+    html.dark .bg-white {
+      background-color: #18212b;
+    }
+    html.dark .bg-white\/85 {
+      background-color: rgba(24, 33, 43, 0.9);
+    }
+    html.dark .bg-gray-50,
+    html.dark .bg-gray-50\/70,
+    html.dark .bg-gray-50\/50 {
+      background-color: #121a22;
+    }
+    html.dark .bg-gray-100 {
+      background-color: #222e3b;
+    }
+    html.dark .bg-gray-200 {
+      background-color: #2e3d4d;
+    }
+    html.dark .hover\:bg-gray-50:hover {
+      background-color: #222e3b;
+    }
+    html.dark .hover\:bg-gray-200:hover {
+      background-color: #364759;
+    }
+
+    /* Garis tepi netral */
+    html.dark .border-gray-100,
+    html.dark .border-gray-200,
+    html.dark .border-gray-200\/70,
+    html.dark .border-blush-100 {
+      border-color: #293645;
+    }
+
+    /* Tipografi netral */
+    html.dark .text-gray-900 {
+      color: #f1f5f9;
+    }
+    html.dark .text-gray-800 {
+      color: #e2e8f0;
+    }
+    html.dark .text-gray-700 {
+      color: #cbd5e1;
+    }
+    html.dark .text-gray-600,
+    html.dark .text-gray-500 {
+      color: #94a3b8;
+    }
+    html.dark .text-gray-400 {
+      color: #64748b;
+    }
+
+    /* Tab & tombol gelap agar kontras tinggi */
+    html.dark .tab-btn.bg-gray-900 {
+      background-color: #e11d52;
+      color: #ffffff;
+    }
+    html.dark button.bg-gray-900:not(.tab-btn) {
+      background-color: #334155;
+    }
+    html.dark button.bg-gray-900:not(.tab-btn):hover {
+      background-color: #475569;
+    }
+
+    /* Warna aksen pastel adaptif untuk mode gelap */
+    html.dark .bg-blush-50,
+    html.dark .bg-blush-50\/70 {
+      background-color: rgba(244, 63, 107, 0.14);
+    }
+    html.dark .bg-blush-100 {
+      background-color: rgba(244, 63, 107, 0.24);
+    }
+    html.dark .border-blush-300 {
+      border-color: rgba(251, 113, 146, 0.48);
+    }
+    html.dark .text-blush-600,
+    html.dark .text-blush-700,
+    html.dark .text-blush-800,
+    html.dark .text-blush-950 {
+      color: #fda4b8;
+    }
+
+    html.dark .bg-emerald-50,
+    html.dark .bg-emerald-50\/70 {
+      background-color: rgba(16, 185, 129, 0.14);
+    }
+    html.dark .bg-emerald-100 {
+      background-color: rgba(16, 185, 129, 0.22);
+    }
+    html.dark .bg-emerald-200 {
+      background-color: rgba(16, 185, 129, 0.34);
+    }
+    html.dark .border-emerald-100,
+    html.dark .border-emerald-200 {
+      border-color: rgba(52, 211, 153, 0.32);
+    }
+    html.dark .border-emerald-400 {
+      border-color: rgba(52, 211, 153, 0.65);
+    }
+    html.dark .text-emerald-700,
+    html.dark .text-emerald-800,
+    html.dark .text-emerald-900,
+    html.dark .text-emerald-950 {
+      color: #a7f3d0;
+    }
+
+    html.dark .bg-teal-50,
+    html.dark .bg-teal-50\/40,
+    html.dark .bg-teal-50\/80 {
+      background-color: rgba(20, 184, 166, 0.15);
+    }
+    html.dark .border-teal-200,
+    html.dark .border-teal-300 {
+      border-color: rgba(45, 212, 191, 0.42);
+    }
+    html.dark .text-teal-700,
+    html.dark .text-teal-800,
+    html.dark .text-teal-900 {
+      color: #99f6e4;
+    }
+
+    html.dark .bg-indigo-50,
+    html.dark .bg-indigo-100 {
+      background-color: rgba(99, 102, 241, 0.18);
+    }
+    html.dark .border-indigo-100,
+    html.dark .border-indigo-200 {
+      border-color: rgba(129, 140, 248, 0.4);
+    }
+    html.dark .text-indigo-700,
+    html.dark .text-indigo-800,
+    html.dark .text-indigo-950 {
+      color: #c7d2fe;
+    }
+
+    html.dark .bg-amber-50,
+    html.dark .bg-amber-50\/80,
+    html.dark .bg-amber-50\/90 {
+      background-color: rgba(245, 158, 11, 0.14);
+    }
+    html.dark .bg-amber-100 {
+      background-color: rgba(245, 158, 11, 0.24);
+    }
+    html.dark .border-amber-100,
+    html.dark .border-amber-200,
+    html.dark .border-amber-200\/70 {
+      border-color: rgba(251, 191, 36, 0.36);
+    }
+    html.dark .text-amber-700,
+    html.dark .text-amber-800,
+    html.dark .text-amber-900 {
+      color: #fde68a;
+    }
+
+    html.dark .bg-rose-50 {
+      background-color: rgba(244, 63, 94, 0.16);
+    }
+    html.dark .bg-rose-100 {
+      background-color: rgba(244, 63, 94, 0.26);
+    }
+    html.dark .text-rose-600 {
+      color: #fda4af;
+    }
+
+    /* Elemen khusus kalender & grafik dalam mode gelap */
+    html.dark .period-predicted {
+      border-color: #fb7192;
+      background-color: rgba(244, 63, 107, 0.1);
+    }
+    html.dark .day-selected {
+      box-shadow: 0 0 0 2.5px #f8fafc;
+    }
+    html.dark .calendar-day-btn span.bg-gray-900 {
+      background-color: #f8fafc;
+    }
+
+    /* Styling tooltip grafik BBT */
+    #bbt-tooltip {
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    /* =======================================================================
+       HALAMAN LOADING & PANDUAN AWAL (INTRO OVERLAY)
+       ======================================================================= */
+    #intro-overlay {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(254, 205, 216, 0.55), transparent 45%),
+        radial-gradient(circle at 90% 88%, rgba(167, 243, 208, 0.45), transparent 45%),
+        #fdf8f7;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+    html.dark #intro-overlay {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(225, 29, 82, 0.2), transparent 45%),
+        radial-gradient(circle at 90% 88%, rgba(20, 184, 166, 0.18), transparent 45%),
+        #0e141b;
+    }
+    #intro-overlay.intro-closing {
+      opacity: 0;
+      transform: scale(0.985);
+      pointer-events: none;
+    }
+
+    @keyframes introPulseRing {
+      0% {
+        transform: scale(0.92);
+        opacity: 0.7;
+      }
+      70% {
+        transform: scale(1.28);
+        opacity: 0;
+      }
+      100% {
+        transform: scale(1.28);
+        opacity: 0;
+      }
+    }
+    .intro-pulse-ring {
+      animation: introPulseRing 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+    .intro-pulse-ring-delay {
+      animation: introPulseRing 1.9s cubic-bezier(0.22, 1, 0.36, 1) 0.55s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased overflow-x-hidden">
+  <!-- Halaman Loading & Panduan Awal Sebelum Masuk Halaman Utama -->
+  <div
+    id="intro-overlay"
+    class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="intro-main-title"
+  >
+    <!-- Tahap 1: Loading Screen -->
+    <div id="intro-loading-stage" class="w-full max-w-sm text-center px-4 py-8 animate-fade-up">
+      <div class="relative w-24 h-24 mx-auto mb-6 flex items-center justify-center">
+        <span class="intro-pulse-ring absolute inset-0 rounded-full bg-blush-300/60"></span>
+        <span class="intro-pulse-ring-delay absolute inset-0 rounded-full bg-teal-300/50"></span>
+        <div
+          class="relative w-20 h-20 rounded-3xl bg-gradient-to-br from-blush-500 to-teal-500 flex items-center justify-center text-white shadow-xl shadow-blush-200/60"
+          aria-hidden="true"
+        >
+          <svg class="w-10 h-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21c4.97-3.35 8-7.41 8-11.5A4.5 4.5 0 0 0 12 6.5 4.5 4.5 0 0 0 4 9.5C4 13.59 7.03 17.65 12 21Z" />
+            <circle cx="12" cy="11.5" r="2" fill="currentColor" stroke="none" />
+          </svg>
+        </div>
+      </div>
+
+      <h1 id="intro-main-title" class="text-xl sm:text-2xl font-extrabold text-gray-900">
+        Kalkulator Ovulasi &amp; Promil
+      </h1>
+      <p id="intro-loading-status" class="text-xs sm:text-sm text-gray-500 mt-1.5 min-h-[20px]">
+        Menyiapkan data siklus Anda...
+      </p>
+
+      <!-- Progress Bar Loading -->
+      <div class="mt-6 w-full max-w-[260px] mx-auto">
+        <div class="w-full h-2.5 rounded-full bg-gray-200 overflow-hidden shadow-inner">
+          <div
+            id="intro-progress-bar"
+            class="h-full rounded-full bg-gradient-to-r from-blush-500 via-rose-500 to-teal-500 transition-[width] duration-75 ease-linear"
+            style="width: 0%"
+          ></div>
+        </div>
+        <div class="flex items-center justify-between text-[11px] font-semibold text-gray-500 mt-2">
+          <span>Memuat aplikasi</span>
+          <span id="intro-progress-percent" class="text-teal-700 font-bold">0%</span>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        id="btn-skip-loading"
+        class="mt-6 px-4 py-2 rounded-xl text-xs font-semibold text-gray-500 hover:text-gray-800 hover:bg-white/70 transition cursor-pointer"
+      >
+        Lewati Loading
+      </button>
+    </div>
+
+    <!-- Tahap 2: Panduan Cara Penggunaan & Cara Menghitung Masa Subur -->
+    <div
+      id="intro-guide-stage"
+      class="hidden w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-blush-100 flex flex-col max-h-[calc(100vh-1.5rem)] sm:max-h-[calc(100vh-3rem)] overflow-hidden animate-fade-up"
+    >
+      <!-- Header Kartu Panduan -->
+      <div class="px-5 sm:px-6 pt-5 pb-4 border-b border-gray-100 shrink-0">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 mb-2">
+              <span class="w-1.5 h-1.5 rounded-full bg-teal-500 inline-block"></span>
+              Panduan Awal Promil
+            </span>
+            <h2 class="text-lg sm:text-xl font-extrabold text-gray-900 leading-snug">
+              Selamat Datang! Yuk Kenali Cara Pakainya
+            </h2>
+          </div>
+          <button
+            type="button"
+            id="btn-intro-direct-close"
+            class="p-2 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition cursor-pointer shrink-0"
+            title="Langsung masuk ke aplikasi"
+            aria-label="Tutup panduan"
+          >
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Navigasi 2 Langkah Panduan -->
+        <div class="grid grid-cols-2 gap-2 mt-4 bg-gray-100 p-1 rounded-2xl">
+          <button
+            type="button"
+            id="intro-tab-usage"
+            class="py-2.5 px-3 rounded-xl text-xs font-bold bg-blush-600 text-white shadow-sm transition cursor-pointer"
+          >
+            1. Cara Penggunaan
+          </button>
+          <button
+            type="button"
+            id="intro-tab-formula"
+            class="py-2.5 px-3 rounded-xl text-xs font-semibold text-gray-600 hover:text-gray-900 transition cursor-pointer"
+          >
+            2. Hitung Masa Subur
+          </button>
+        </div>
+      </div>
+
+      <!-- Isi Panduan (Scrollable di layar HP) -->
+      <div id="intro-guide-body" class="flex-1 overflow-y-auto px-5 sm:px-6 py-4 space-y-4">
+        <!-- Panel 1: Cara Penggunaan Aplikasi -->
+        <div id="intro-panel-usage" class="space-y-3 animate-fade-up">
+          <p class="text-xs sm:text-sm text-gray-600 leading-relaxed">
+            Ikuti 5 langkah mudah berikut untuk merencanakan jadwal promil Anda. Semua data tersimpan privat di perangkat ini.
+          </p>
+
+          <div class="space-y-2.5">
+            <div class="flex items-start gap-3 p-3.5 rounded-2xl bg-blush-50/70 border border-blush-100">
+              <span class="w-7 h-7 rounded-xl bg-blush-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">1</span>
+              <div class="text-xs sm:text-sm">
+                <p class="font-bold text-gray-900">Masukkan Tanggal HPHT</p>
+                <p class="text-gray-600 mt-0.5 leading-relaxed">Pilih <strong>Hari Pertama Haid Terakhir</strong> saat darah haid mulai keluar di siklus terakhir Anda.</p>
+              </div>
+            </div>
+
+            <div class="flex items-start gap-3 p-3.5 rounded-2xl bg-gray-50 border border-gray-100">
+              <span class="w-7 h-7 rounded-xl bg-gray-800 text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">2</span>
+              <div class="text-xs sm:text-sm">
+                <p class="font-bold text-gray-900">Atur Panjang Siklus &amp; Lama Haid</p>
+                <p class="text-gray-600 mt-0.5 leading-relaxed">Geser pengatur panjang siklus (21–45 hari, normalnya 28 hari) dan lama haid. Jika tahu fase luteal Anda, atur di bagian <em>Pengaturan Lanjutan</em> (default 14 hari).</p>
+              </div>
+            </div>
+
+            <div class="flex items-start gap-3 p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-100">
+              <span class="w-7 h-7 rounded-xl bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">3</span>
+              <div class="text-xs sm:text-sm">
+                <p class="font-bold text-gray-900">Klik "Hitung &amp; Simpan Siklus"</p>
+                <p class="text-gray-600 mt-0.5 leading-relaxed">Kalender otomatis menandai <strong class="text-blush-700">merah muda (haid)</strong>, <strong class="text-emerald-700">hijau (masa subur)</strong>, <strong class="text-teal-700">toska (puncak ovulasi)</strong>, dan <strong class="text-indigo-700">ungu (testpack ideal)</strong>.</p>
+              </div>
+            </div>
+
+            <div class="flex items-start gap-3 p-3.5 rounded-2xl bg-teal-50/80 border border-teal-200">
+              <span class="w-7 h-7 rounded-xl bg-teal-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">4</span>
+              <div class="text-xs sm:text-sm">
+                <p class="font-bold text-gray-900">Catat Tanda Harian &amp; Grafik BBT</p>
+                <p class="text-gray-600 mt-0.5 leading-relaxed">Ketuk tanggal di kalender untuk mencatat jadwal berhubungan (♥), lendir serviks, hasil <em>tes LH</em>, dan suhu basal tubuh (°C) agar grafik terbentuk di tab <strong>Grafik BBT</strong>.</p>
+              </div>
+            </div>
+
+            <div class="flex items-start gap-3 p-3.5 rounded-2xl bg-indigo-50 border border-indigo-100">
+              <span class="w-7 h-7 rounded-xl bg-indigo-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">5</span>
+              <div class="text-xs sm:text-sm">
+                <p class="font-bold text-gray-900">Kelola Vitamin, Riwayat &amp; Bagikan</p>
+                <p class="text-gray-600 mt-0.5 leading-relaxed">Gunakan tab <strong>Vitamin</strong> untuk pengingat suplemen, tab <strong>Riwayat &amp; Tips</strong> untuk menghitung rata-rata siklus tak teratur, serta tombol <strong>Salin Jadwal</strong> untuk dikirim ke pasangan.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 2: Cara Menghitung Masa Subur -->
+        <div id="intro-panel-formula" class="hidden space-y-3.5 animate-fade-up">
+          <p class="text-xs sm:text-sm text-gray-600 leading-relaxed">
+            Aplikasi ini memakai <strong>metode kalender medis standar</strong> dengan menghitung mundur dari perkiraan haid berikutnya menggunakan panjang <em>fase luteal</em> (jarak ovulasi ke haid berikutnya).
+          </p>
+
+          <!-- Kotak Rumus Inti -->
+          <div class="rounded-2xl border border-teal-200 bg-teal-50/80 p-4 space-y-2.5 text-xs sm:text-sm">
+            <p class="font-extrabold text-teal-900">Rumus Perhitungan Masa Subur</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div class="bg-white rounded-xl p-3 border border-teal-200">
+                <p class="text-[11px] font-semibold text-gray-500">1. Haid Berikutnya</p>
+                <p class="font-bold text-gray-900 mt-0.5">HPHT + Panjang Siklus</p>
+              </div>
+              <div class="bg-white rounded-xl p-3 border border-teal-200">
+                <p class="text-[11px] font-semibold text-gray-500">2. Hari Ovulasi (Puncak)</p>
+                <p class="font-bold text-teal-800 mt-0.5">Haid Berikutnya − Fase Luteal <span class="font-normal text-gray-500">(±14 hr)</span></p>
+              </div>
+              <div class="bg-white rounded-xl p-3 border border-emerald-200">
+                <p class="text-[11px] font-semibold text-gray-500">3. Masa Subur</p>
+                <p class="font-bold text-emerald-800 mt-0.5">H-5 s.d. Hari Ovulasi <span class="font-normal text-gray-500">(+H+1)</span></p>
+              </div>
+              <div class="bg-white rounded-xl p-3 border border-indigo-200">
+                <p class="text-[11px] font-semibold text-gray-500">4. Testpack &amp; Perkiraan HPL</p>
+                <p class="font-bold text-indigo-800 mt-0.5">Tes: Haid Berikutnya • HPL: Ov + 266 hr</p>
+              </div>
+            </div>
+            <p class="text-[11px] text-teal-900 leading-relaxed pt-1">
+              <strong>Mengapa H-5 sampai H+1?</strong> Sperma dapat bertahan hidup hingga <strong>5 hari</strong> di saluran reproduksi, sedangkan sel telur hanya hidup sekitar <strong>12–24 jam</strong> setelah ovulasi. Puncak peluang tertinggi berada di <strong>H-2 hingga hari ovulasi</strong>.
+            </p>
+          </div>
+
+          <!-- Contoh Kasus Nyata -->
+          <div class="rounded-2xl border border-blush-100 bg-blush-50/70 p-4 text-xs sm:text-sm space-y-1.5">
+            <p class="font-extrabold text-blush-800">Contoh Hitung (Siklus 28 Hari, Luteal 14 Hari)</p>
+            <ul class="space-y-1 text-gray-700 leading-relaxed list-disc pl-4">
+              <li>Misal <strong>HPHT</strong> jatuh pada tanggal <strong>1 Juni</strong>.</li>
+              <li><strong>Haid berikutnya:</strong> 1 Juni + 28 hari = <strong>29 Juni</strong>.</li>
+              <li><strong>Hari ovulasi:</strong> 29 Juni − 14 hari = <strong>15 Juni</strong> (hari ke-15 siklus).</li>
+              <li><strong>Masa subur:</strong> <strong>10–15 Juni</strong> (puncak: <strong>13–15 Juni</strong>, toleransi H+1: <strong>16 Juni</strong>).</li>
+              <li><strong>Testpack ideal:</strong> <strong>29 Juni</strong> (±14 DPO / hari setelah ovulasi).</li>
+              <li><strong>Perkiraan HPL (bila hamil):</strong> 15 Juni + 266 hari = <strong>±8 Maret tahun berikutnya</strong>.</li>
+            </ul>
+          </div>
+
+          <!-- Catatan Siklus Tidak Teratur & Medis -->
+          <div class="rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 leading-relaxed">
+            <strong>Tips Jika Siklus Tidak Teratur:</strong> Masukkan minimal 2–3 tanggal haid terakhir pada tab <strong>Riwayat &amp; Tips</strong> untuk memperoleh rata-rata siklus, lalu kombinasikan dengan <em>ovulation testpack (LH)</em>, lendir serviks putih telur, dan grafik suhu basal (BBT) karena stres atau kurang tidur bisa menggeser jadwal ovulasi.
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Tombol Navigasi Panduan -->
+      <div class="px-5 sm:px-6 py-4 border-t border-gray-100 bg-gray-50/70 shrink-0 space-y-3">
+        <label class="inline-flex items-center gap-2 text-xs text-gray-600 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            id="intro-dont-show-again"
+            class="w-4 h-4 rounded border-gray-300 text-teal-600 focus:ring-teal-500 cursor-pointer"
+          />
+          <span>Jangan tampilkan panduan ini lagi saat aplikasi dibuka</span>
+        </label>
+
+        <div class="flex items-center gap-2.5">
+          <button
+            type="button"
+            id="btn-intro-prev"
+            class="hidden px-4 py-3 rounded-2xl border border-gray-200 bg-white hover:bg-gray-100 text-xs sm:text-sm font-semibold text-gray-700 transition cursor-pointer shrink-0"
+          >
+            Kembali
+          </button>
+          <button
+            type="button"
+            id="btn-intro-next"
+            class="flex-1 py-3 px-5 rounded-2xl bg-gradient-to-r from-blush-600 to-teal-600 hover:from-blush-700 hover:to-teal-700 active:scale-[0.99] text-white text-xs sm:text-sm font-bold shadow-md transition cursor-pointer"
+          >
+            Lanjut: Cara Hitung Masa Subur →
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header Aplikasi -->
+  <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-blush-100">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
+      <!-- Logo & Nama Aplikasi -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div
+          class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-blush-500 to-teal-500 flex items-center justify-center text-white shadow-md shrink-0"
+          aria-hidden="true"
+        >
+          <!-- Ikon bunga / tunas kehidupan inline SVG -->
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21c4.97-3.35 8-7.41 8-11.5A4.5 4.5 0 0 0 12 6.5 4.5 4.5 0 0 0 4 9.5C4 13.59 7.03 17.65 12 21Z" />
+            <circle cx="12" cy="11.5" r="2" fill="currentColor" stroke="none" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold text-gray-900 truncate">
+            Kalkulator Ovulasi &amp; Promil
+          </h1>
+          <p class="text-xs text-gray-500 truncate hidden sm:block">
+            Hitung masa subur, puncak ovulasi, jadwal intim &amp; estimasi HPL
+          </p>
+        </div>
+      </div>
+
+      <!-- Tombol Aksi Header -->
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Tombol Buka Ulang Panduan & Cara Hitung -->
+        <button
+          id="btn-open-guide"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2.5 rounded-2xl border border-gray-200 bg-white hover:bg-teal-50 hover:border-teal-200 text-gray-600 hover:text-teal-700 text-xs font-semibold transition cursor-pointer"
+          title="Lihat panduan penggunaan & cara menghitung masa subur"
+          aria-label="Lihat panduan penggunaan dan cara menghitung masa subur"
+        >
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          <span class="hidden sm:inline">Panduan</span>
+        </button>
+
+        <!-- Tombol Toggle Mode Gelap / Terang -->
+        <button
+          id="btn-toggle-theme"
+          type="button"
+          class="p-2.5 rounded-2xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-600 hover:text-amber-500 transition cursor-pointer"
+          title="Aktifkan mode gelap"
+          aria-label="Aktifkan mode gelap"
+        >
+          <!-- Ikon Bulan (tampil di mode terang) -->
+          <svg id="icon-moon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <!-- Ikon Matahari (tampil di mode gelap) -->
+          <svg id="icon-sun" class="w-4 h-4 hidden text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+        </button>
+
+        <button
+          id="btn-copy-summary"
+          type="button"
+          class="inline-flex items-center gap-2 px-3 sm:px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold bg-teal-600 hover:bg-teal-700 active:scale-[0.98] text-white shadow-sm transition cursor-pointer"
+          title="Salin ringkasan jadwal promil untuk dibagikan ke pasangan"
+        >
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <span class="hidden sm:inline">Salin Jadwal</span>
+          <span class="sm:hidden">Salin</span>
+        </button>
+        <button
+          id="btn-open-reset"
+          type="button"
+          class="p-2.5 rounded-2xl border border-gray-200 bg-white hover:bg-rose-50 hover:border-rose-200 text-gray-600 hover:text-rose-600 transition cursor-pointer"
+          title="Reset semua data"
+          aria-label="Reset semua data"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18"></path>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path>
+            <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Konten Utama -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
+      <!-- Kolom Kiri: Form Pengaturan Siklus -->
+      <aside class="lg:col-span-4 space-y-5">
+        <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-blush-100">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-bold text-gray-900 flex items-center gap-2">
+              <span class="w-2 h-6 rounded-full bg-blush-500 inline-block"></span>
+              Data Siklus Haid
+            </h2>
+            <span class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-blush-50 text-blush-700">
+              Tersimpan Lokal
+            </span>
+          </div>
+
+          <form id="cycle-form" class="space-y-5" novalidate>
+            <!-- Input HPHT -->
+            <div>
+              <label for="input-hpht" class="block text-sm font-semibold text-gray-800 mb-1.5">
+                Hari Pertama Haid Terakhir (HPHT)
+              </label>
+              <input
+                type="date"
+                id="input-hpht"
+                class="w-full px-4 py-3 rounded-2xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-blush-500 focus:ring-4 focus:ring-blush-100 outline-none text-sm font-medium text-gray-900 transition"
+                required
+              />
+              <p class="mt-1.5 text-xs text-gray-500">
+                Tanggal hari ke-1 saat darah haid mulai keluar di siklus terakhir.
+              </p>
+            </div>
+
+            <!-- Input Rata-rata Panjang Siklus -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <label for="input-cycle-length" class="text-sm font-semibold text-gray-800">
+                  Panjang Siklus
+                </label>
+                <span class="text-sm font-bold text-blush-600 bg-blush-50 px-3 py-1 rounded-xl">
+                  <span id="cycle-length-display">28</span> hari
+                </span>
+              </div>
+              <input
+                type="range"
+                id="input-cycle-length"
+                min="21"
+                max="45"
+                value="28"
+                class="w-full custom-range"
+              />
+              <div class="flex justify-between text-[11px] text-gray-400 mt-1.5 font-medium">
+                <span>21 hr</span>
+                <span>Normal: 28 hr</span>
+                <span>45 hr</span>
+              </div>
+              <!-- Tombol cepat siklus umum -->
+              <div class="flex flex-wrap gap-1.5 mt-2.5">
+                <button type="button" data-cycle-preset="26" class="cycle-preset-btn px-2.5 py-1 text-xs font-medium rounded-xl border border-gray-200 hover:border-blush-300 hover:bg-blush-50 text-gray-600 transition cursor-pointer">26 hr</button>
+                <button type="button" data-cycle-preset="28" class="cycle-preset-btn px-2.5 py-1 text-xs font-medium rounded-xl border border-gray-200 hover:border-blush-300 hover:bg-blush-50 text-gray-600 transition cursor-pointer">28 hr</button>
+                <button type="button" data-cycle-preset="30" class="cycle-preset-btn px-2.5 py-1 text-xs font-medium rounded-xl border border-gray-200 hover:border-blush-300 hover:bg-blush-50 text-gray-600 transition cursor-pointer">30 hr</button>
+                <button type="button" data-cycle-preset="32" class="cycle-preset-btn px-2.5 py-1 text-xs font-medium rounded-xl border border-gray-200 hover:border-blush-300 hover:bg-blush-50 text-gray-600 transition cursor-pointer">32 hr</button>
+                <button type="button" data-cycle-preset="35" class="cycle-preset-btn px-2.5 py-1 text-xs font-medium rounded-xl border border-gray-200 hover:border-blush-300 hover:bg-blush-50 text-gray-600 transition cursor-pointer">35 hr</button>
+              </div>
+            </div>
+
+            <!-- Input Lama Haid -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <label for="input-period-duration" class="text-sm font-semibold text-gray-800">
+                  Lama Durasi Haid
+                </label>
+                <span class="text-sm font-bold text-gray-700 bg-gray-100 px-3 py-1 rounded-xl">
+                  <span id="period-duration-display">5</span> hari
+                </span>
+              </div>
+              <input
+                type="range"
+                id="input-period-duration"
+                min="2"
+                max="10"
+                value="5"
+                class="w-full custom-range"
+              />
+              <div class="flex justify-between text-[11px] text-gray-400 mt-1.5 font-medium">
+                <span>2 hr</span>
+                <span>Umum: 4–7 hr</span>
+                <span>10 hr</span>
+              </div>
+            </div>
+
+            <!-- Pengaturan Lanjutan (Fase Luteal) -->
+            <div class="rounded-2xl border border-gray-100 bg-gray-50/70 p-3.5">
+              <button
+                type="button"
+                id="btn-toggle-advanced"
+                class="w-full flex items-center justify-between text-xs font-semibold text-gray-700 cursor-pointer"
+                aria-expanded="false"
+              >
+                <span>Pengaturan Lanjutan (Fase Luteal)</span>
+                <svg id="advanced-chevron" class="w-4 h-4 text-gray-500 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="m6 9 6 6 6-6"></path>
+                </svg>
+              </button>
+              <div id="advanced-panel" class="hidden mt-3 pt-3 border-t border-gray-200/70 space-y-2">
+                <div class="flex items-center justify-between">
+                  <label for="input-luteal-length" class="text-xs font-medium text-gray-700">
+                    Panjang Fase Luteal
+                  </label>
+                  <span class="text-xs font-bold text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded-lg">
+                    <span id="luteal-length-display">14</span> hari
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  id="input-luteal-length"
+                  min="10"
+                  max="16"
+                  value="14"
+                  class="w-full custom-range"
+                />
+                <p class="text-[11px] text-gray-500 leading-relaxed">
+                  Jarak antara hari ovulasi ke hari pertama haid berikutnya. Jika tidak yakin, biarkan di angka standar <strong>14 hari</strong>.
+                </p>
+              </div>
+            </div>
+
+            <!-- Tombol Submit Utama -->
+            <button
+              type="submit"
+              class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-blush-600 to-rose-500 hover:from-blush-700 hover:to-rose-600 active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-blush-200/60 transition cursor-pointer flex items-center justify-center gap-2"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+              </svg>
+              Hitung &amp; Simpan Siklus
+            </button>
+          </form>
+        </section>
+
+        <!-- Widget Ringkas Pengingat Vitamin Hari Ini -->
+        <section id="sidebar-vitamin-widget" class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border border-blush-100">
+          <div class="flex items-start justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center shrink-0 relative">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"></path>
+                  <path d="m8.5 8.5 7 7"></path>
+                </svg>
+                <span id="sidebar-vit-alert-dot" class="hidden absolute -top-1 -right-1 w-3 h-3 rounded-full bg-rose-500 ring-2 ring-white"></span>
+              </div>
+              <div class="min-w-0">
+                <h3 class="text-sm font-bold text-gray-900 truncate">Vitamin Promil Hari Ini</h3>
+                <p id="sidebar-vit-subtitle" class="text-[11px] text-gray-500 truncate">0 dari 0 selesai</p>
+              </div>
+            </div>
+            <span id="sidebar-vit-streak" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 whitespace-nowrap shrink-0">
+              🔥 0 hr
+            </span>
+          </div>
+
+          <div class="w-full h-2 rounded-full bg-gray-100 overflow-hidden mb-3">
+            <div id="sidebar-vit-progress" class="h-full bg-gradient-to-r from-teal-500 to-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+
+          <button
+            type="button"
+            id="btn-open-vitamins-tab"
+            class="w-full py-2 px-3 rounded-xl text-xs font-semibold bg-teal-50 hover:bg-teal-100 text-teal-800 transition cursor-pointer"
+          >
+            Buka Checklist &amp; Atur Pengingat
+          </button>
+        </section>
+
+        <!-- Kartu Peringatan Medis Singkat -->
+        <section class="bg-amber-50/90 rounded-3xl p-4 sm:p-5 border border-amber-200/70">
+          <div class="flex items-start gap-3">
+            <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+            </div>
+            <div class="text-xs text-amber-900 leading-relaxed space-y-1">
+              <p class="font-bold">Catatan Privasi &amp; Medis</p>
+              <p>
+                Semua data hanya disimpan di perangkat Anda. Perhitungan ini bersifat <strong>perkiraan</strong> berdasarkan metode kalender dan bukan pengganti diagnosis dokter. Untuk hasil lebih akurat, kombinasikan dengan <em>ovulation testpack (LH)</em> atau konsultasi dokter Sp.OG.
+              </p>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Kolom Kanan: Dashboard Visual, Kalender, Proyeksi & Tips -->
+      <div class="lg:col-span-8 space-y-5" id="results-anchor">
+        <!-- Kartu Ringkasan Status Hari Ini (Hero) -->
+        <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-blush-100">
+          <div class="flex flex-col sm:flex-row items-center gap-6">
+            <!-- Diagram Cincin Siklus SVG -->
+            <div class="relative w-44 h-44 sm:w-48 sm:h-48 shrink-0 flex items-center justify-center">
+              <svg id="cycle-ring-svg" viewBox="0 0 200 200" class="w-full h-full -rotate-90" aria-label="Diagram fase siklus menstruasi"></svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-4">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Siklus Hari</span>
+                <span id="hero-cycle-day" class="text-3xl sm:text-4xl font-extrabold text-gray-900 leading-none my-1">1</span>
+                <span id="hero-phase-chip" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-700 max-w-[130px] truncate">
+                  Menstruasi
+                </span>
+              </div>
+            </div>
+
+            <!-- Info Status & Rekomendasi Hari Ini -->
+            <div class="flex-1 text-center sm:text-left space-y-3 w-full">
+              <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                <span id="hero-today-date" class="text-xs font-medium text-gray-500"></span>
+                <span id="hero-chance-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-teal-50 text-teal-700">
+                  Peluang: —
+                </span>
+              </div>
+
+              <h2 id="hero-headline" class="text-xl sm:text-2xl font-extrabold text-gray-900 leading-snug">
+                Status Siklus Anda
+              </h2>
+              <p id="hero-description" class="text-sm text-gray-600 leading-relaxed">
+                Atur tanggal HPHT di formulir untuk melihat prediksi masa subur dan ovulasi Anda.
+              </p>
+
+              <!-- Alert Khusus jika siklus terlambat -->
+              <div id="hero-late-alert" class="hidden rounded-2xl bg-indigo-50 border border-indigo-200 p-3 text-xs text-indigo-800 text-left"></div>
+
+              <!-- Ringkasan 4 Tanggal Penting (Milestones) -->
+              <div class="grid grid-cols-2 xl:grid-cols-4 gap-2.5 pt-1">
+                <div class="rounded-2xl bg-emerald-50 border border-emerald-100 p-3 text-left">
+                  <p class="text-[11px] font-semibold text-emerald-700">Masa Subur</p>
+                  <p id="stat-fertile-window" class="text-xs sm:text-sm font-bold text-emerald-950 mt-0.5 leading-tight">—</p>
+                </div>
+                <div class="rounded-2xl bg-teal-600 text-white p-3 text-left shadow-sm">
+                  <p class="text-[11px] font-semibold text-teal-100">Puncak Ovulasi</p>
+                  <p id="stat-ovulation-day" class="text-xs sm:text-sm font-bold mt-0.5 leading-tight">—</p>
+                </div>
+                <div class="rounded-2xl bg-indigo-50 border border-indigo-100 p-3 text-left">
+                  <p class="text-[11px] font-semibold text-indigo-700">Testpack Ideal</p>
+                  <p id="stat-test-day" class="text-xs sm:text-sm font-bold text-indigo-950 mt-0.5 leading-tight">—</p>
+                </div>
+                <div class="rounded-2xl bg-blush-50 border border-blush-100 p-3 text-left">
+                  <p class="text-[11px] font-semibold text-blush-700">Perkiraan HPL</p>
+                  <p id="stat-due-date" class="text-xs sm:text-sm font-bold text-blush-950 mt-0.5 leading-tight">—</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Navigasi Tab Utama -->
+        <nav class="flex items-center gap-1.5 sm:gap-2 bg-white p-1.5 rounded-2xl border border-gray-100 shadow-sm overflow-x-auto" aria-label="Navigasi tampilan">
+          <button type="button" data-tab="calendar" class="tab-btn flex-1 min-w-[88px] py-2.5 px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer whitespace-nowrap bg-gray-900 text-white shadow-sm">
+            Kalender
+          </button>
+          <button type="button" data-tab="bbt" class="tab-btn flex-1 min-w-[92px] py-2.5 px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-semibold transition cursor-pointer whitespace-nowrap text-gray-600 hover:bg-gray-50">
+            Grafik BBT
+          </button>
+          <button type="button" data-tab="vitamins" class="tab-btn flex-1 min-w-[84px] py-2.5 px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-semibold transition cursor-pointer whitespace-nowrap text-gray-600 hover:bg-gray-50">
+            Vitamin
+          </button>
+          <button type="button" data-tab="projections" class="tab-btn flex-1 min-w-[84px] py-2.5 px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-semibold transition cursor-pointer whitespace-nowrap text-gray-600 hover:bg-gray-50">
+            3 Siklus
+          </button>
+          <button type="button" data-tab="tips" class="tab-btn flex-1 min-w-[96px] py-2.5 px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-semibold transition cursor-pointer whitespace-nowrap text-gray-600 hover:bg-gray-50">
+            Riwayat &amp; Tips
+          </button>
+        </nav>
+
+        <!-- TAB 1: Kalender Interaktif & Catatan Harian -->
+        <div id="tab-panel-calendar" class="space-y-5 animate-fade-up">
+          <section class="bg-white rounded-3xl p-4 sm:p-6 shadow-sm border border-blush-100">
+            <!-- Header Navigasi Bulan -->
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  id="btn-prev-month"
+                  class="p-2.5 rounded-xl border border-gray-200 hover:bg-gray-50 active:scale-95 text-gray-700 transition cursor-pointer"
+                  aria-label="Bulan sebelumnya"
+                >
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m15 18-6-6 6-6"></path>
+                  </svg>
+                </button>
+                <h3 id="calendar-month-label" class="text-base sm:text-lg font-bold text-gray-900 min-w-[150px] text-center">
+                  Bulan Tahun
+                </h3>
+                <button
+                  type="button"
+                  id="btn-next-month"
+                  class="p-2.5 rounded-xl border border-gray-200 hover:bg-gray-50 active:scale-95 text-gray-700 transition cursor-pointer"
+                  aria-label="Bulan berikutnya"
+                >
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m9 18 6-6-6-6"></path>
+                  </svg>
+                </button>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  id="btn-jump-ovulation"
+                  class="px-3 py-2 rounded-xl text-xs font-semibold bg-teal-50 hover:bg-teal-100 text-teal-800 transition cursor-pointer"
+                >
+                  Ke Ovulasi
+                </button>
+                <button
+                  type="button"
+                  id="btn-jump-today"
+                  class="px-3 py-2 rounded-xl text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-gray-700 transition cursor-pointer"
+                >
+                  Hari Ini
+                </button>
+              </div>
+            </div>
+
+            <!-- Label Nama Hari -->
+            <div class="grid grid-cols-7 gap-1 sm:gap-2 text-center mb-2">
+              <div class="text-[11px] font-bold text-gray-400 uppercase py-1">Min</div>
+              <div class="text-[11px] font-bold text-gray-400 uppercase py-1">Sen</div>
+              <div class="text-[11px] font-bold text-gray-400 uppercase py-1">Sel</div>
+              <div class="text-[11px] font-bold text-gray-400 uppercase py-1">Rab</div>
+              <div class="text-[11px] font-bold text-gray-400 uppercase py-1">Kam</div>
+              <div class="text-[11px] font-bold text-gray-400 uppercase py-1">Jum</div>
+              <div class="text-[11px] font-bold text-gray-400 uppercase py-1">Sab</div>
+            </div>
+
+            <!-- Grid Tanggal Kalender -->
+            <div id="calendar-grid" class="grid grid-cols-7 gap-1 sm:gap-2"></div>
+
+            <!-- Legenda Warna Kalender -->
+            <div class="mt-5 pt-4 border-t border-gray-100 flex flex-wrap gap-x-4 gap-y-2 text-[11px] sm:text-xs font-medium text-gray-600">
+              <div class="flex items-center gap-1.5">
+                <span class="w-3.5 h-3.5 rounded-md bg-blush-100 border border-blush-300 inline-block"></span>
+                <span>Haid</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="w-3.5 h-3.5 rounded-md period-predicted inline-block"></span>
+                <span>Perkiraan Haid</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="w-3.5 h-3.5 rounded-md bg-emerald-50 border border-emerald-200 inline-block"></span>
+                <span>Subur</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="w-3.5 h-3.5 rounded-md bg-emerald-200 border border-emerald-400 inline-block"></span>
+                <span>Sangat Subur</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="w-3.5 h-3.5 rounded-md bg-teal-600 inline-block"></span>
+                <span>Hari Ovulasi</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="w-3.5 h-3.5 rounded-md bg-indigo-100 border border-indigo-300 inline-block"></span>
+                <span>Testpack</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-rose-500 text-xs leading-none">♥</span>
+                <span>Berhubungan</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Panel Detail & Catatan Harian untuk Tanggal Terpilih -->
+          <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-blush-100">
+            <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-gray-100">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">Detail &amp; Catatan Harian</p>
+                <h3 id="selected-date-title" class="text-lg font-bold text-gray-900 mt-0.5">—</h3>
+              </div>
+              <span id="selected-date-badge" class="text-xs font-bold px-3 py-1.5 rounded-full bg-gray-100 text-gray-700">
+                —
+              </span>
+            </div>
+
+            <div class="mt-4 space-y-4">
+              <!-- Info singkat rekomendasi hari tersebut -->
+              <div id="selected-date-advice" class="rounded-2xl bg-gray-50 border border-gray-100 p-3.5 text-sm text-gray-700 leading-relaxed"></div>
+
+              <!-- Form Log Harian Promil -->
+              <form id="daily-log-form" class="space-y-4">
+                <!-- Toggle Berhubungan Intim -->
+                <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-gray-200 bg-white">
+                  <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center shrink-0">
+                      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                      </svg>
+                    </div>
+                    <div>
+                      <p class="text-sm font-semibold text-gray-900">Berhubungan Intim</p>
+                      <p class="text-xs text-gray-500">Tandai jadwal bersama pasangan</p>
+                    </div>
+                  </div>
+                  <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" id="log-intercourse" class="sr-only peer" />
+                    <div class="w-12 h-7 bg-gray-200 rounded-full peer peer-checked:bg-rose-500 transition after:content-[''] after:absolute after:top-1 after:left-1 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+                  </label>
+                </div>
+
+                <!-- Grid Input Gejala & Alat Bantu -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label for="log-mucus" class="block text-xs font-semibold text-gray-700 mb-1.5">Lendir Serviks</label>
+                    <select id="log-mucus" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-teal-500 outline-none text-xs sm:text-sm text-gray-800">
+                      <option value="">— Belum dicatat —</option>
+                      <option value="kering">Kering</option>
+                      <option value="lengket">Lengket (Sticky)</option>
+                      <option value="krim">Krim / Putih Susu</option>
+                      <option value="putih_telur">Putih Telur (Subur!)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="log-lh" class="block text-xs font-semibold text-gray-700 mb-1.5">Tes LH / Ovulasi</label>
+                    <select id="log-lh" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-teal-500 outline-none text-xs sm:text-sm text-gray-800">
+                      <option value="">— Tidak tes —</option>
+                      <option value="negatif">Negatif (1 garis)</option>
+                      <option value="samar">Samar / Mulai naik</option>
+                      <option value="positif">Positif / Puncak (Peak)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="log-bbt" class="block text-xs font-semibold text-gray-700 mb-1.5">Suhu Basal (°C)</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="35"
+                      max="40"
+                      id="log-bbt"
+                      placeholder="Contoh: 36.45"
+                      class="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-teal-500 outline-none text-xs sm:text-sm text-gray-800"
+                    />
+                  </div>
+                </div>
+
+                <!-- Catatan Teks Bebas -->
+                <div>
+                  <label for="log-notes" class="block text-xs font-semibold text-gray-700 mb-1.5">Catatan Tambahan</label>
+                  <textarea
+                    id="log-notes"
+                    rows="2"
+                    placeholder="Contoh: nyeri perut ringan di sisi kanan, minum asam folat..."
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-teal-500 outline-none text-xs sm:text-sm text-gray-800 resize-none"
+                  ></textarea>
+                </div>
+
+                <!-- Checklist Cepat Vitamin di Tanggal Terpilih -->
+                <div id="daily-log-vitamins-wrap" class="rounded-2xl border border-gray-200 bg-gray-50/70 p-3.5 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <p class="text-xs font-semibold text-gray-700">Checklist Vitamin Tanggal Ini</p>
+                    <button type="button" id="btn-inline-manage-vit" class="text-[11px] font-semibold text-teal-700 hover:underline cursor-pointer">
+                      Atur Daftar
+                    </button>
+                  </div>
+                  <div id="daily-log-vitamins-list" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                  <button
+                    type="submit"
+                    class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer"
+                  >
+                    Simpan Catatan Hari Ini
+                  </button>
+                  <button
+                    type="button"
+                    id="btn-clear-day-log"
+                    class="px-3.5 py-2.5 rounded-xl border border-gray-200 hover:bg-gray-50 text-gray-600 text-xs sm:text-sm font-medium transition cursor-pointer hidden"
+                  >
+                    Hapus Catatan
+                  </button>
+                </div>
+              </form>
+            </div>
+          </section>
+        </div>
+
+        <!-- TAB BARU: Grafik Suhu Basal Tubuh (BBT) Interaktif dengan D3.js -->
+        <div id="tab-panel-bbt" class="hidden space-y-5 animate-fade-up">
+          <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-blush-100">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div>
+                <h3 class="text-lg font-bold text-gray-900">Grafik Suhu Basal Tubuh (BBT)</h3>
+                <p class="text-xs sm:text-sm text-gray-500 mt-0.5">
+                  Pantau kenaikan suhu pasca-ovulasi (±0,2–0,5°C) untuk mengonfirmasi ovulasi.
+                </p>
+              </div>
+              <!-- Filter Rentang Data Grafik -->
+              <div class="flex items-center gap-1 bg-gray-100 p-1 rounded-xl shrink-0 self-start sm:self-auto">
+                <button type="button" data-bbt-range="cycle" class="bbt-range-btn px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-white text-gray-900 shadow-sm cursor-pointer transition">
+                  Siklus Aktif
+                </button>
+                <button type="button" data-bbt-range="30d" class="bbt-range-btn px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold text-gray-600 cursor-pointer transition">
+                  30 Hari
+                </button>
+                <button type="button" data-bbt-range="all" class="bbt-range-btn px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold text-gray-600 cursor-pointer transition">
+                  Semua
+                </button>
+              </div>
+            </div>
+
+            <!-- Banner Info jika Data Simulasi Aktif -->
+            <div id="bbt-demo-banner" class="hidden mb-4 rounded-2xl bg-indigo-50 border border-indigo-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-indigo-800">
+              <span><strong>Mode Simulasi Grafik:</strong> Menampilkan contoh kurva bifasik agar Anda bisa melihat cara membaca grafik BBT.</span>
+              <button type="button" id="btn-clear-demo-bbt" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer transition shrink-0">
+                Hapus Simulasi
+              </button>
+            </div>
+
+            <!-- Ringkasan Statistik BBT -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5">
+              <div class="rounded-2xl bg-gray-50 border border-gray-100 p-3">
+                <p class="text-[11px] font-semibold text-gray-500">Pra-Ovulasi (Rata²)</p>
+                <p id="bbt-stat-pre" class="text-sm sm:text-base font-extrabold text-gray-900 mt-0.5">—</p>
+              </div>
+              <div class="rounded-2xl bg-teal-50 border border-teal-200 p-3">
+                <p class="text-[11px] font-semibold text-teal-700">Pasca-Ovulasi</p>
+                <p id="bbt-stat-post" class="text-sm sm:text-base font-extrabold text-teal-900 mt-0.5">—</p>
+              </div>
+              <div class="rounded-2xl bg-blush-50 border border-blush-100 p-3">
+                <p class="text-[11px] font-semibold text-blush-700">Lonjakan Suhu (Δ)</p>
+                <p id="bbt-stat-shift" class="text-sm sm:text-base font-extrabold text-blush-800 mt-0.5">—</p>
+              </div>
+              <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-3">
+                <p class="text-[11px] font-semibold text-emerald-700">Total Catatan</p>
+                <p id="bbt-stat-count" class="text-sm sm:text-base font-extrabold text-emerald-900 mt-0.5">0 hari</p>
+              </div>
+            </div>
+
+            <!-- Area Visualisasi SVG D3 -->
+            <div id="bbt-chart-wrapper" class="relative w-full rounded-2xl border border-gray-100 bg-gray-50/50 p-2 sm:p-4">
+              <div id="bbt-chart-container" class="w-full min-h-[260px] sm:min-h-[310px] relative"></div>
+              <div id="bbt-tooltip" class="pointer-events-none opacity-0 absolute z-20 rounded-xl bg-gray-900 text-white text-[11px] px-3 py-2 shadow-lg max-w-[200px]"></div>
+            </div>
+
+            <!-- Legenda Grafik -->
+            <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-gray-600 font-medium">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-3 h-0.5 bg-blush-500 rounded inline-block"></span> Garis Suhu Basal (°C)
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-3 h-0.5 border-t-2 border-dashed border-amber-500 inline-block"></span> Coverline (Garis Dasar)
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded bg-emerald-200/70 inline-block"></span> Masa Subur
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full border-2 border-teal-500 bg-white inline-block"></span> Tes LH Positif
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="text-rose-500 text-xs leading-none">♥</span> Berhubungan
+              </span>
+            </div>
+
+            <!-- Tombol Contoh Simulasi (hanya muncul bila belum banyak data) -->
+            <div id="bbt-empty-actions" class="mt-4 hidden flex-wrap items-center justify-between gap-3 rounded-2xl bg-amber-50 border border-amber-200 p-4">
+              <p class="text-xs text-amber-900 leading-relaxed">
+                Catat minimal <strong>2 pengukuran suhu basal</strong> agar kurva terbentuk. Ingin melihat contoh grafik terlebih dahulu?
+              </p>
+              <button type="button" id="btn-load-demo-bbt" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition cursor-pointer shrink-0">
+                Isi Contoh 18 Hari
+              </button>
+            </div>
+          </section>
+
+          <!-- Form Input Cepat Suhu Basal -->
+          <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-blush-100">
+            <h4 class="text-sm sm:text-base font-bold text-gray-900 mb-1">Input Cepat Suhu Basal Pagi</h4>
+            <p class="text-xs text-gray-500 mb-4">
+              Ukur suhu tubuh menggunakan termometer basal segera setelah bangun tidur sebelum turun dari kasur, di jam yang konsisten setiap pagi.
+            </p>
+            <form id="quick-bbt-form" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+              <div class="sm:col-span-5">
+                <label for="quick-bbt-date" class="block text-xs font-semibold text-gray-700 mb-1.5">Tanggal</label>
+                <input
+                  type="date"
+                  id="quick-bbt-date"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-teal-500 outline-none text-sm text-gray-900"
+                  required
+                />
+              </div>
+              <div class="sm:col-span-4">
+                <label for="quick-bbt-temp" class="block text-xs font-semibold text-gray-700 mb-1.5">Suhu Basal (°C)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="35"
+                  max="40"
+                  id="quick-bbt-temp"
+                  placeholder="Contoh: 36.42"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-teal-500 outline-none text-sm text-gray-900"
+                  required
+                />
+              </div>
+              <div class="sm:col-span-3">
+                <button
+                  type="submit"
+                  class="w-full py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold shadow-sm transition cursor-pointer"
+                >
+                  Simpan Suhu
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+
+        <!-- TAB BARU: Pengingat & Checklist Jadwal Vitamin Harian -->
+        <div id="tab-panel-vitamins" class="hidden space-y-5 animate-fade-up">
+          <!-- Banner Pengingat Aktif jika sudah lewat jam & belum lengkap -->
+          <div id="vitamin-reminder-banner" class="hidden rounded-3xl bg-amber-50 border border-amber-200 p-4 sm:p-5 flex items-start gap-3">
+            <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+              </svg>
+            </div>
+            <div class="text-xs sm:text-sm text-amber-900 leading-relaxed">
+              <p class="font-bold">Waktunya Minum Vitamin Promil!</p>
+              <p id="vitamin-reminder-banner-text" class="mt-0.5"></p>
+            </div>
+          </div>
+
+          <!-- Kartu Checklist Harian Vitamin -->
+          <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-blush-100">
+            <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+              <div>
+                <h3 class="text-lg font-bold text-gray-900">Checklist Vitamin &amp; Suplemen Harian</h3>
+                <p id="vitamin-date-label" class="text-xs sm:text-sm text-gray-500 mt-0.5">—</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="btn-vit-prev-day" class="p-2 rounded-xl border border-gray-200 hover:bg-gray-50 text-gray-700 transition cursor-pointer" aria-label="Hari sebelumnya">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"></path></svg>
+                </button>
+                <button type="button" id="btn-vit-today" class="px-3 py-2 rounded-xl text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-gray-700 transition cursor-pointer">
+                  Hari Ini
+                </button>
+                <button type="button" id="btn-vit-next-day" class="p-2 rounded-xl border border-gray-200 hover:bg-gray-50 text-gray-700 transition cursor-pointer" aria-label="Hari berikutnya">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 18 6-6-6-6"></path></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Bar Progres & Streak -->
+            <div class="rounded-2xl bg-teal-50 border border-teal-200 p-4 mb-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <span id="vitamin-progress-text" class="text-sm font-bold text-teal-900">0 dari 0 suplemen selesai</span>
+                <span id="vitamin-streak-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800">
+                  Streak: 0 hari berturut-turut
+                </span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-white overflow-hidden">
+                <div id="vitamin-progress-bar" class="h-full bg-gradient-to-r from-teal-500 to-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- Daftar Checklist Vitamin -->
+            <div id="vitamin-checklist-container" class="space-y-2.5"></div>
+          </section>
+
+          <!-- Pengaturan Jam Pengingat Harian -->
+          <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-blush-100 space-y-4">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <h4 class="text-sm sm:text-base font-bold text-gray-900">Pengingat Jadwal Harian</h4>
+                <p class="text-xs text-gray-500 mt-0.5">
+                  Atur jam pengingat agar aplikasi memberi tanda saat masih ada vitamin belum diminum.
+                </p>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                <input type="checkbox" id="toggle-vitamin-reminder" class="sr-only peer" />
+                <div class="w-12 h-7 bg-gray-200 rounded-full peer peer-checked:bg-teal-600 transition after:content-[''] after:absolute after:top-1 after:left-1 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+              </label>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3 pt-2 border-t border-gray-100">
+              <div class="flex items-center gap-2.5">
+                <label for="input-reminder-time" class="text-xs font-semibold text-gray-700 whitespace-nowrap">Jam Pengingat:</label>
+                <input
+                  type="time"
+                  id="input-reminder-time"
+                  value="08:00"
+                  class="px-3.5 py-2 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-teal-500 outline-none text-sm font-semibold text-gray-900"
+                />
+              </div>
+              <button
+                type="button"
+                id="btn-request-notification"
+                class="px-4 py-2 rounded-xl border border-teal-200 bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-bold transition cursor-pointer sm:ml-auto"
+              >
+                Aktifkan Notifikasi Browser
+              </button>
+            </div>
+            <p class="text-[11px] text-gray-400">
+              Catatan: Pengingat browser berjalan saat halaman ini terbuka. Jika browser membatasi notifikasi, pengingat tetap muncul di dalam aplikasi.
+            </p>
+          </section>
+
+          <!-- Form Tambah Vitamin / Suplemen Baru -->
+          <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-blush-100">
+            <h4 class="text-sm sm:text-base font-bold text-gray-900 mb-3">Tambah Vitamin / Suplemen Kustom</h4>
+            <form id="add-vitamin-form" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+              <div class="sm:col-span-5">
+                <label for="new-vit-name" class="block text-xs font-semibold text-gray-700 mb-1.5">Nama Vitamin</label>
+                <input
+                  type="text"
+                  id="new-vit-name"
+                  placeholder="Contoh: Vitamin E 400 IU"
+                  maxlength="40"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-teal-500 outline-none text-sm text-gray-900"
+                  required
+                />
+              </div>
+              <div class="sm:col-span-4">
+                <label for="new-vit-dose" class="block text-xs font-semibold text-gray-700 mb-1.5">Keterangan / Dosis</label>
+                <input
+                  type="text"
+                  id="new-vit-dose"
+                  placeholder="Sesudah makan"
+                  maxlength="40"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-teal-500 outline-none text-sm text-gray-900"
+                />
+              </div>
+              <div class="sm:col-span-3">
+                <label for="new-vit-slot" class="block text-xs font-semibold text-gray-700 mb-1.5">Waktu</label>
+                <select id="new-vit-slot" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-teal-500 outline-none text-sm text-gray-900">
+                  <option value="pagi">Pagi</option>
+                  <option value="siang">Siang</option>
+                  <option value="sore">Sore</option>
+                  <option value="malam">Malam</option>
+                </select>
+              </div>
+              <div class="sm:col-span-12">
+                <button
+                  type="submit"
+                  class="px-5 py-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs sm:text-sm font-semibold transition cursor-pointer"
+                >
+                  + Tambahkan ke Daftar Harian
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+
+        <!-- TAB 2: Jadwal 3 Siklus Ke Depan -->
+        <div id="tab-panel-projections" class="hidden space-y-5 animate-fade-up">
+          <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-blush-100">
+            <h3 class="text-lg font-bold text-gray-900 mb-1">Proyeksi 3 Siklus Berikutnya</h3>
+            <p class="text-sm text-gray-500 mb-5">
+              Rencana jadwal masa subur, puncak ovulasi, waktu ideal berhubungan, tes kehamilan, dan perkiraan HPL jika pembuahan terjadi pada siklus tersebut.
+            </p>
+            <div id="projections-container" class="space-y-4"></div>
+          </section>
+
+          <!-- Panduan Waktu Terbaik Berhubungan -->
+          <section class="bg-gradient-to-br from-teal-600 to-emerald-700 rounded-3xl p-5 sm:p-6 text-white shadow-md">
+            <h3 class="text-base sm:text-lg font-bold mb-2">Strategi Jadwal Berhubungan untuk Promil</h3>
+            <p class="text-xs sm:text-sm text-teal-50 leading-relaxed mb-4">
+              Sel sperma dapat bertahan hidup hingga <strong>5 hari</strong> di dalam saluran reproduksi, sedangkan sel telur hanya bertahan sekitar <strong>12–24 jam</strong> setelah ovulasi. Karena itu, waktu paling optimal adalah sebelum hingga tepat saat ovulasi:
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div class="bg-white/15 backdrop-blur rounded-2xl p-3.5">
+                <p class="font-bold text-white mb-1">H-5 s.d. H-3 Ovulasi</p>
+                <p class="text-teal-50">Mulai berhubungan rutin 2 hari sekali agar sperma berkualitas selalu siap menunggu sel telur.</p>
+              </div>
+              <div class="bg-white/25 backdrop-blur rounded-2xl p-3.5 ring-1 ring-white/40">
+                <p class="font-bold text-white mb-1">H-2 s.d. Hari Ovulasi (Puncak)</p>
+                <p class="text-teal-50">Peluang kehamilan tertinggi. Disarankan berhubungan setiap hari atau selang 1 hari.</p>
+              </div>
+              <div class="bg-white/15 backdrop-blur rounded-2xl p-3.5">
+                <p class="font-bold text-white mb-1">H+1 s.d. H+14 Ovulasi</p>
+                <p class="text-teal-50">Bisa tetap berhubungan di H+1. Setelah itu masuk fase luteal, hindari stres &amp; jaga nutrisi.</p>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- TAB 3: Riwayat Siklus & Tips Promil -->
+        <div id="tab-panel-tips" class="hidden space-y-5 animate-fade-up">
+          <!-- Kalkulator Rata-rata Siklus dari Riwayat -->
+          <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-blush-100">
+            <h3 class="text-lg font-bold text-gray-900 mb-1">Hitung Rata-rata dari Riwayat Haid</h3>
+            <p class="text-sm text-gray-500 mb-4">
+              Punya siklus yang berubah-ubah? Masukkan minimal 2 tanggal HPHT terakhir agar aplikasi menghitung rata-rata panjang siklus dan tingkat keteraturannya secara otomatis.
+            </p>
+
+            <form id="history-form" class="flex flex-col sm:flex-row gap-2.5 mb-4">
+              <input
+                type="date"
+                id="input-history-date"
+                class="flex-1 px-4 py-3 rounded-2xl border border-gray-200 bg-gray-50 focus:bg-white focus:border-blush-500 outline-none text-sm font-medium text-gray-900"
+                required
+              />
+              <button
+                type="submit"
+                class="px-5 py-3 rounded-2xl bg-gray-900 hover:bg-gray-800 text-white text-sm font-semibold transition cursor-pointer whitespace-nowrap"
+              >
+                + Tambah Tanggal
+              </button>
+            </form>
+
+            <!-- Daftar tanggal riwayat -->
+            <div id="history-list" class="space-y-2 mb-4"></div>
+
+            <!-- Hasil analisis keteraturan -->
+            <div id="history-analysis" class="hidden rounded-2xl bg-teal-50 border border-teal-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p id="history-analysis-title" class="text-sm font-bold text-teal-900"></p>
+                <p id="history-analysis-desc" class="text-xs text-teal-800 mt-0.5"></p>
+              </div>
+              <button
+                type="button"
+                id="btn-apply-average"
+                class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0"
+              >
+                Terapkan ke Kalkulator
+              </button>
+            </div>
+          </section>
+
+          <!-- Tips Praktis Promil -->
+          <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-blush-100">
+            <h3 class="text-lg font-bold text-gray-900 mb-4">Panduan &amp; Tips Promil Sehat</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div class="rounded-2xl bg-blush-50/70 border border-blush-100 p-4 space-y-1.5">
+                <p class="text-sm font-bold text-blush-800">1. Kenali Tanda Ovulasi Alami</p>
+                <p class="text-xs text-gray-700 leading-relaxed">
+                  Lendir serviks menjadi bening, licin, dan elastis seperti <em>putih telur mentah</em>. Sebagian wanita juga merasakan kram ringan di satu sisi perut bawah (<em>mittelschmerz</em>) dan kenaikan suhu basal tubuh ±0,2–0,5°C setelah ovulasi.
+                </p>
+              </div>
+              <div class="rounded-2xl bg-emerald-50/70 border border-emerald-100 p-4 space-y-1.5">
+                <p class="text-sm font-bold text-emerald-800">2. Penuhi Asam Folat &amp; Nutrisi</p>
+                <p class="text-xs text-gray-700 leading-relaxed">
+                  Konsumsi <strong>asam folat 400 mcg/hari</strong> sejak minimal 1–3 bulan sebelum hamil untuk mencegah cacat tabung saraf. Lengkapi dengan zat besi, vitamin D, protein seimbang, dan perbanyak air putih.
+                </p>
+              </div>
+              <div class="rounded-2xl bg-indigo-50/70 border border-indigo-100 p-4 space-y-1.5">
+                <p class="text-sm font-bold text-indigo-800">3. Gaya Hidup Suami &amp; Istri</p>
+                <p class="text-xs text-gray-700 leading-relaxed">
+                  Hindari rokok dan alkohol, batasi kafein (&lt;200 mg/hari), tidur cukup 7–8 jam, kelola stres, dan jaga berat badan ideal. Suami sebaiknya menghindari paparan panas berlebih di area panggul (mis. berendam air terlalu panas terlalu sering).
+                </p>
+              </div>
+              <div class="rounded-2xl bg-amber-50/80 border border-amber-100 p-4 space-y-1.5">
+                <p class="text-sm font-bold text-amber-800">4. Kapan Harus ke Dokter Sp.OG?</p>
+                <p class="text-xs text-gray-700 leading-relaxed">
+                  Disarankan berkonsultasi jika sudah rutin promil selama <strong>12 bulan</strong> (usia istri &lt;35 tahun) atau <strong>6 bulan</strong> (usia ≥35 tahun), atau lebih awal bila siklus sangat tidak teratur (&lt;21 atau &gt;35 hari) maupun nyeri haid berlebihan.
+                </p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer Sederhana -->
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-gray-400">
+    Kalkulator Ovulasi &amp; Masa Subur Promil • Perhitungan disimpan secara privat di browser Anda.
+  </footer>
+
+  <!-- Modal Konfirmasi Reset Data (Pengganti confirm() bawaan browser) -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-gray-900/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-xl border border-gray-100 animate-fade-up">
+      <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mb-4">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+      </div>
+      <h3 id="reset-modal-title" class="text-lg font-bold text-gray-900">Hapus Semua Data?</h3>
+      <p class="text-sm text-gray-600 mt-1.5 leading-relaxed">
+        Tindakan ini akan mengembalikan pengaturan siklus ke default serta menghapus semua catatan harian dan riwayat haid yang tersimpan di perangkat ini.
+      </p>
+      <div class="flex items-center gap-2.5 mt-5">
+        <button type="button" id="btn-cancel-reset" class="flex-1 py-2.5 px-4 rounded-xl border border-gray-200 hover:bg-gray-50 text-sm font-semibold text-gray-700 transition cursor-pointer">
+          Batal
+        </button>
+        <button type="button" id="btn-confirm-reset" class="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-sm font-semibold text-white shadow-sm transition cursor-pointer">
+          Ya, Reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifikasi Mengambang (Pengganti alert()) -->
+  <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-[calc(100%-2rem)] max-w-sm"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. KONSTANTA & STATE APLIKASI
+      // =========================================================================
+      const STORAGE_KEY = 'promil_ovulation_tracker_v1';
+
+      const MONTH_NAMES = [
+        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+      ];
+      const MONTH_SHORT = [
+        'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+        'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+      ];
+      const DAY_NAMES = [
+        'Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu',
+      ];
+
+      // Label yang ramah dibaca untuk catatan harian
+      const MUCUS_LABELS = {
+        kering: 'Kering',
+        lengket: 'Lengket',
+        krim: 'Krim / Putih Susu',
+        putih_telur: 'Putih Telur (Sangat Subur)',
+      };
+      const LH_LABELS = {
+        negatif: 'Negatif',
+        samar: 'Samar / Naik',
+        positif: 'Positif / Peak',
+      };
+      const SLOT_LABELS = {
+        pagi: 'Pagi',
+        siang: 'Siang',
+        sore: 'Sore',
+        malam: 'Malam',
+      };
+
+      // Daftar bawaan vitamin promil yang dapat ditambah/dihapus pengguna
+      const DEFAULT_VITAMINS = [
+        { id: 'asam_folat', name: 'Asam Folat 400 mcg', dose: 'Sesudah sarapan', slot: 'pagi' },
+        { id: 'vit_d3', name: 'Vitamin D3', dose: 'Bersama makan pagi', slot: 'pagi' },
+        { id: 'zat_besi', name: 'Zat Besi / Prenatal', dose: 'Sebelum tidur', slot: 'malam' },
+        { id: 'suami_zinc', name: 'Suplemen Suami (Zinc & Folat)', dose: 'Sesudah makan', slot: 'malam' },
+      ];
+
+      function getPreferredTheme() {
+        try {
+          return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+            ? 'dark'
+            : 'light';
+        } catch (err) {
+          return 'light';
+        }
+      }
+
+      // State default yang dipakai bila pengguna baru pertama kali membuka aplikasi
+      function getDefaultState() {
+        const today = getLocalToday();
+        // Default HPHT disetel 10 hari lalu agar tampilan awal langsung informatif mendekati masa subur
+        const defaultHpht = addDays(today, -10);
+        return {
+          hpht: toDateKey(defaultHpht),
+          cycleLength: 28,
+          periodDuration: 5,
+          lutealLength: 14,
+          theme: getPreferredTheme(),
+          skipIntroGuide: false,
+          vitamins: DEFAULT_VITAMINS.map((v) => ({ ...v })),
+          vitaminReminder: {
+            enabled: true,
+            time: '08:00',
+            lastNotifiedDate: '',
+          },
+          logs: {},       // { 'YYYY-MM-DD': { intercourse, mucus, lh, bbt, notes, vitamins: [], isDemoBbt? } }
+          history: [],    // Array string 'YYYY-MM-DD'
+        };
+      }
+
+      let state = loadState();
+      let currentTab = 'calendar';
+      const todayDate = getLocalToday();
+      let viewYear = todayDate.getFullYear();
+      let viewMonth = todayDate.getMonth(); // 0..11
+      let selectedDateKey = toDateKey(todayDate);
+      let vitaminViewDateKey = toDateKey(todayDate);
+      let bbtRange = 'cycle'; // 'cycle' | '30d' | 'all'
+      let computedAverageCycle = null;
+      let resizeTimer = null;
+      let introTimer = null;
+      let introStep = 'usage'; // 'usage' | 'formula'
+      let introClosing = false;
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, (ch) => ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;',
+        }[ch]));
+      }
+
+      // =========================================================================
+      // 2. UTILITAS TANGGAL LOKAL (Aman dari bug selisih zona waktu UTC/WIB)
+      // =========================================================================
+      function getLocalToday() {
+        const now = new Date();
+        // Pukul 12:00 siang waktu lokal menghindari pergeseran tanggal saat aritmetika hari
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0, 0);
+      }
+
+      function parseDateKey(dateKey) {
+        if (!dateKey || typeof dateKey !== 'string') return getLocalToday();
+        const parts = dateKey.split('-').map(Number);
+        if (parts.length !== 3 || parts.some(Number.isNaN)) return getLocalToday();
+        return new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0, 0);
+      }
+
+      function toDateKey(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function addDays(date, days) {
+        const copy = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0, 0);
+        copy.setDate(copy.getDate() + days);
+        return copy;
+      }
+
+      function diffDays(dateA, dateB) {
+        const a = Date.UTC(dateA.getFullYear(), dateA.getMonth(), dateA.getDate());
+        const b = Date.UTC(dateB.getFullYear(), dateB.getMonth(), dateB.getDate());
+        return Math.round((a - b) / 86400000);
+      }
+
+      function formatShortID(date) {
+        return `${date.getDate()} ${MONTH_SHORT[date.getMonth()]}`;
+      }
+
+      function formatFullID(date) {
+        return `${date.getDate()} ${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
+      }
+
+      function formatLongWithDayID(date) {
+        return `${DAY_NAMES[date.getDay()]}, ${formatFullID(date)}`;
+      }
+
+      // =========================================================================
+      // 3. PENYIMPANAN LOKAL (Aman dalam try/catch untuk lingkungan sandbox)
+      // =========================================================================
+      function loadState() {
+        const fallback = getDefaultState();
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw);
+          const validVitamins = Array.isArray(parsed.vitamins)
+            ? parsed.vitamins.filter((v) => v && typeof v.id === 'string' && typeof v.name === 'string')
+            : fallback.vitamins;
+          const rem = parsed.vitaminReminder && typeof parsed.vitaminReminder === 'object'
+            ? parsed.vitaminReminder
+            : {};
+          return {
+            hpht: typeof parsed.hpht === 'string' && parsed.hpht ? parsed.hpht : fallback.hpht,
+            cycleLength: clampNumber(parsed.cycleLength, 21, 45, 28),
+            periodDuration: clampNumber(parsed.periodDuration, 2, 10, 5),
+            lutealLength: clampNumber(parsed.lutealLength, 10, 16, 14),
+            theme: parsed.theme === 'dark' || parsed.theme === 'light' ? parsed.theme : fallback.theme,
+            skipIntroGuide: Boolean(parsed.skipIntroGuide),
+            vitamins: validVitamins,
+            vitaminReminder: {
+              enabled: typeof rem.enabled === 'boolean' ? rem.enabled : true,
+              time: typeof rem.time === 'string' && /^\d{2}:\d{2}$/.test(rem.time) ? rem.time : '08:00',
+              lastNotifiedDate: typeof rem.lastNotifiedDate === 'string' ? rem.lastNotifiedDate : '',
+            },
+            logs: parsed.logs && typeof parsed.logs === 'object' ? parsed.logs : {},
+            history: Array.isArray(parsed.history) ? parsed.history.filter(Boolean) : [],
+          };
+        } catch (err) {
+          console.warn('localStorage tidak tersedia, memakai data sesi sementara.', err);
+          return fallback;
+        }
+      }
+
+      function saveState() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.warn('Gagal menyimpan ke localStorage:', err);
+        }
+      }
+
+      function clampNumber(val, min, max, defaultVal) {
+        const num = Number(val);
+        if (Number.isNaN(num)) return defaultVal;
+        return Math.min(max, Math.max(min, Math.round(num)));
+      }
+
+      // =========================================================================
+      // 4. PERHITUNGAN SIKLUS, MASA SUBUR & STATUS HARIAN
+      // =========================================================================
+      function getEffectiveLutealLength() {
+        // Pastikan fase luteal tidak melebihi batas wajar terhadap panjang siklus pendek
+        const maxSafe = Math.max(10, Math.min(16, state.cycleLength - 6));
+        return clampNumber(state.lutealLength, 10, maxSafe, 14);
+      }
+
+      function getCycleData(cycleIndex = 0) {
+        const hpht = parseDateKey(state.hpht);
+        const cycleLen = clampNumber(state.cycleLength, 21, 45, 28);
+        const periodDur = clampNumber(state.periodDuration, 2, 10, 5);
+        const lutealLen = getEffectiveLutealLength();
+
+        const start = addDays(hpht, cycleIndex * cycleLen);
+        const nextPeriod = addDays(start, cycleLen);
+        const ovulation = addDays(nextPeriod, -lutealLen);
+        const periodEnd = addDays(start, periodDur - 1);
+        const fertileStart = addDays(ovulation, -5);
+        const peakStart = addDays(ovulation, -2);
+        const fertileEnd = addDays(ovulation, 1); // Toleransi H+1 sel telur hidup 12–24 jam
+        const testDay = nextPeriod; // ±14 DPO atau hari pertama perkiraan haid berikutnya
+        const dueDate = addDays(ovulation, 266);
+        const ovCycleDay = diffDays(ovulation, start) + 1;
+
+        return {
+          cycleIndex,
+          start,
+          periodEnd,
+          nextPeriod,
+          ovulation,
+          ovCycleDay,
+          fertileStart,
+          peakStart,
+          fertileEnd,
+          testDay,
+          dueDate,
+          cycleLen,
+          periodDur,
+          lutealLen,
+        };
+      }
+
+      function getActiveCycleIndex() {
+        const delta = diffDays(todayDate, parseDateKey(state.hpht));
+        return delta >= state.cycleLength ? Math.floor(delta / state.cycleLength) : 0;
+      }
+
+      function getDayStatus(date) {
+        const hpht = parseDateKey(state.hpht);
+        const delta = diffDays(date, hpht);
+        const cycleLen = state.cycleLength;
+        const cycleIndex = Math.floor(delta / cycleLen);
+        const dayIndex = ((delta % cycleLen) + cycleLen) % cycleLen;
+        const cycleDay = dayIndex + 1;
+        const cycle = getCycleData(cycleIndex);
+        const dpo = diffDays(date, cycle.ovulation);
+        const isPeriod = dayIndex < state.periodDuration;
+        const isPredictedPeriod = cycleIndex !== 0 && isPeriod;
+        const isTestDay = cycleIndex > 0 && dayIndex === 0;
+
+        let phase = 'follicular';
+        let label = 'Fase Folikular';
+        let microLabel = `H${cycleDay}`;
+        let chance = 'Rendah';
+        let advice = 'Tubuh sedang mempersiapkan pematangan sel telur. Jaga pola makan bergizi, tidur cukup, dan rutin konsumsi asam folat.';
+        let badgeClass = 'bg-gray-100 text-gray-700';
+
+        if (isTestDay) {
+          phase = 'test';
+          label = 'Testpack Ideal';
+          microLabel = 'Tes';
+          chance = 'Waktunya Tes';
+          advice = 'Perkiraan hari haid berikutnya (±14 DPO). Jika haid belum datang, Anda bisa melakukan testpack menggunakan urine pertama pagi hari.';
+          badgeClass = 'bg-indigo-100 text-indigo-800';
+        } else if (isPeriod) {
+          phase = 'period';
+          label = isPredictedPeriod ? 'Perkiraan Haid' : 'Menstruasi';
+          microLabel = isPredictedPeriod ? 'Prd?' : 'Haid';
+          chance = 'Sangat Rendah';
+          advice = isPredictedPeriod
+            ? 'Perkiraan awal siklus haid berikutnya. Jika terlambat, pertimbangkan melakukan testpack.'
+            : 'Hari haid. Perbanyak minum air putih, konsumsi zat besi, dan istirahat yang cukup untuk pemulihan tubuh.';
+          badgeClass = 'bg-blush-100 text-blush-700';
+        } else if (dpo === 0) {
+          phase = 'ovulation';
+          label = 'Puncak Ovulasi';
+          microLabel = 'Ovulasi';
+          chance = 'Sangat Tinggi';
+          advice = 'Peluang kehamilan tertinggi! Sel telur diperkirakan dilepaskan hari ini (bertahan 12–24 jam). Sangat disarankan berhubungan hari ini dan cek tes LH.';
+          badgeClass = 'bg-teal-600 text-white';
+        } else if (dpo === -2 || dpo === -1) {
+          phase = 'peak';
+          label = 'Sangat Subur';
+          microLabel = 'Puncak';
+          chance = 'Tinggi';
+          advice = 'Menjelang puncak ovulasi! Berhubungan pada H-2 hingga H-1 memberi peluang kehamilan paling optimal karena sperma siap menunggu sel telur.';
+          badgeClass = 'bg-emerald-200 text-emerald-900';
+        } else if ((dpo >= -5 && dpo <= -3) || dpo === 1) {
+          phase = 'fertile';
+          label = dpo === 1 ? 'Subur (H+1)' : 'Masa Subur';
+          microLabel = 'Subur';
+          chance = dpo === 1 ? 'Sedang–Tinggi' : 'Sedang';
+          advice = dpo === 1
+            ? 'Hari toleransi pasca-ovulasi. Sel telur masih mungkin dibuahi dalam 12–24 jam pertama; Anda masih dapat berhubungan hari ini.'
+            : 'Anda memasuki jendela masa subur. Disarankan berhubungan rutin 2 hari sekali dan perhatikan lendir serviks putih telur.';
+          badgeClass = 'bg-emerald-100 text-emerald-800';
+        } else if (dpo > 1) {
+          phase = 'luteal';
+          label = `Fase Luteal (${dpo} DPO)`;
+          microLabel = `${dpo}DPO`;
+          chance = 'Rendah';
+          advice = `Hari ke-${dpo} pasca-ovulasi. Hindari stres berlebih, lanjutkan vitamin promil, dan catat suhu basal pagi hari untuk melihat tren kenaikan suhu.`;
+          badgeClass = 'bg-indigo-50 text-indigo-700';
+        }
+
+        return {
+          cycleIndex,
+          cycleDay,
+          dayIndex,
+          dpo,
+          phase,
+          isPeriod,
+          isPredictedPeriod,
+          isTestDay,
+          label,
+          microLabel,
+          chance,
+          advice,
+          badgeClass,
+          cycle,
+        };
+      }
+
+      // =========================================================================
+      // 5. TEMA GELAP/TERANG, TOAST & SALIN JADWAL (AMAN UNTUK IFRAME)
+      // =========================================================================
+      function isDarkMode() {
+        return document.documentElement.classList.contains('dark');
+      }
+
+      function applyTheme(theme, persist = false) {
+        const dark = theme === 'dark';
+        document.documentElement.classList.toggle('dark', dark);
+        document.getElementById('icon-moon').classList.toggle('hidden', dark);
+        document.getElementById('icon-sun').classList.toggle('hidden', !dark);
+
+        const toggleBtn = document.getElementById('btn-toggle-theme');
+        const nextLabel = dark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap';
+        toggleBtn.setAttribute('title', nextLabel);
+        toggleBtn.setAttribute('aria-label', nextLabel);
+
+        if (persist) {
+          state.theme = dark ? 'dark' : 'light';
+          saveState();
+        }
+        if (currentTab === 'bbt') {
+          renderBbtChart();
+        }
+      }
+
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+
+        const el = document.createElement('div');
+        const styleMap = {
+          success: 'bg-teal-700 text-white border border-teal-500/40',
+          error: 'bg-rose-600 text-white border border-rose-400/40',
+          info: 'bg-gray-900 text-white border border-gray-700/60',
+        };
+        el.className = `pointer-events-auto px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold shadow-lg text-center transition-all duration-300 opacity-0 translate-y-2 ${styleMap[type] || styleMap.info}`;
+        el.textContent = message;
+        container.appendChild(el);
+
+        window.requestAnimationFrame(() => {
+          el.classList.remove('opacity-0', 'translate-y-2');
+        });
+
+        setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => el.remove(), 300);
+        }, 2800);
+      }
+
+      function copyScheduleSummary() {
+        const activeIdx = getActiveCycleIndex();
+        const cycle = getCycleData(activeIdx);
+        const lines = [
+          'Ringkasan Jadwal Promil',
+          '-----------------------',
+          `HPHT Siklus: ${formatFullID(cycle.start)}`,
+          `Panjang Siklus: ${cycle.cycleLen} hari (Luteal: ${cycle.lutealLen} hari)`,
+          `Masa Subur: ${formatShortID(cycle.fertileStart)} – ${formatShortID(cycle.fertileEnd)}`,
+          `Paling Subur (Puncak): ${formatShortID(cycle.peakStart)} – ${formatShortID(cycle.ovulation)}`,
+          `Hari Ovulasi: ${formatFullID(cycle.ovulation)}`,
+          `Testpack Ideal: ${formatFullID(cycle.testDay)}`,
+          `Perkiraan HPL (bila hamil): ${formatFullID(cycle.dueDate)}`,
+          '',
+          'Catatan: Jadwal ini bersifat perkiraan metode kalender.',
+        ];
+        const text = lines.join('\n');
+
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, text.length);
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+
+          if (ok) {
+            showToast('Jadwal promil disalin! Siap ditempel ke WhatsApp.');
+          } else {
+            showToast('Gagal menyalin otomatis. Coba ulangi sekali lagi.', 'error');
+          }
+        } catch (err) {
+          console.warn('Gagal menyalin jadwal:', err);
+          showToast('Browser membatasi akses clipboard.', 'error');
+        }
+      }
+
+      // =========================================================================
+      // 6. SINKRONISASI FORM & RENDER KARTU HERO + DIAGRAM CINCIN SVG
+      // =========================================================================
+      function syncFormInputs() {
+        document.getElementById('input-hpht').value = state.hpht;
+        document.getElementById('input-cycle-length').value = state.cycleLength;
+        document.getElementById('cycle-length-display').textContent = state.cycleLength;
+        document.getElementById('input-period-duration').value = state.periodDuration;
+        document.getElementById('period-duration-display').textContent = state.periodDuration;
+        document.getElementById('input-luteal-length').value = state.lutealLength;
+        document.getElementById('luteal-length-display').textContent = state.lutealLength;
+
+        const quickDate = document.getElementById('quick-bbt-date');
+        if (quickDate && !quickDate.value) {
+          quickDate.value = toDateKey(todayDate);
+        }
+
+        document.querySelectorAll('.cycle-preset-btn').forEach((btn) => {
+          const preset = Number(btn.getAttribute('data-cycle-preset'));
+          const active = preset === state.cycleLength;
+          btn.className = active
+            ? 'cycle-preset-btn px-2.5 py-1 text-xs font-bold rounded-xl border border-blush-300 bg-blush-50 text-blush-700 transition cursor-pointer'
+            : 'cycle-preset-btn px-2.5 py-1 text-xs font-medium rounded-xl border border-gray-200 hover:border-blush-300 hover:bg-blush-50 text-gray-600 transition cursor-pointer';
+        });
+      }
+
+      function renderCycleRing(status) {
+        const svg = document.getElementById('cycle-ring-svg');
+        if (!svg) return;
+
+        const cx = 100;
+        const cy = 100;
+        const r = 76;
+        const strokeWidth = 14;
+        const circumference = 2 * Math.PI * r;
+        const cycleLen = status.cycle.cycleLen;
+        const segLen = circumference / cycleLen;
+        const gap = Math.min(2, segLen * 0.16);
+        const dark = isDarkMode();
+
+        const periodEndIdx = Math.min(cycleLen - 1, status.cycle.periodDur - 1);
+        const ovIdx = Math.max(0, Math.min(cycleLen - 1, status.cycle.ovCycleDay - 1));
+        const fertileStartIdx = Math.max(periodEndIdx + 1, ovIdx - 5);
+        const fertileEndIdx = Math.min(cycleLen - 1, ovIdx + 1);
+
+        const buildArc = (startIdx, endIdx, color) => {
+          if (endIdx < startIdx) return '';
+          const span = (endIdx - startIdx + 1) * segLen;
+          const dash = Math.max(1, span - gap);
+          const offset = -(startIdx * segLen);
+          return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="${strokeWidth}" stroke-dasharray="${dash.toFixed(2)} ${circumference.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}" stroke-linecap="butt" />`;
+        };
+
+        const parts = [];
+        // Latar cincin
+        parts.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${dark ? '#222e3b' : '#f1f5f9'}" stroke-width="${strokeWidth}" />`);
+        // Fase haid
+        parts.push(buildArc(0, periodEndIdx, '#f43f6b'));
+        // Fase folikular
+        if (fertileStartIdx > periodEndIdx + 1) {
+          parts.push(buildArc(periodEndIdx + 1, fertileStartIdx - 1, dark ? '#334155' : '#cbd5e1'));
+        }
+        // Masa subur
+        if (ovIdx > fertileStartIdx) {
+          parts.push(buildArc(fertileStartIdx, ovIdx - 1, '#34d399'));
+        }
+        // Puncak ovulasi
+        parts.push(buildArc(ovIdx, ovIdx, '#0d9488'));
+        // Toleransi H+1
+        if (fertileEndIdx > ovIdx) {
+          parts.push(buildArc(ovIdx + 1, fertileEndIdx, '#6ee7b7'));
+        }
+        // Fase luteal
+        if (cycleLen - 1 > fertileEndIdx) {
+          parts.push(buildArc(fertileEndIdx + 1, cycleLen - 1, dark ? '#6366f1' : '#a5b4fc'));
+        }
+
+        // Penanda posisi hari ini
+        const theta = ((status.cycleDay - 0.5) / cycleLen) * 2 * Math.PI;
+        const dotX = cx + r * Math.cos(theta);
+        const dotY = cy + r * Math.sin(theta);
+        parts.push(
+          `<circle cx="${dotX.toFixed(2)}" cy="${dotY.toFixed(2)}" r="9" fill="${dark ? '#f8fafc' : '#111827'}" stroke="${dark ? '#18212b' : '#ffffff'}" stroke-width="3" />`,
+        );
+
+        svg.innerHTML = parts.join('');
+      }
+
+      function renderHero() {
+        const status = getDayStatus(todayDate);
+        const activeIdx = getActiveCycleIndex();
+        const cycle = getCycleData(activeIdx);
+        const rawDelta = diffDays(todayDate, parseDateKey(state.hpht));
+
+        renderCycleRing(status);
+
+        document.getElementById('hero-cycle-day').textContent = status.cycleDay;
+        const chip = document.getElementById('hero-phase-chip');
+        chip.textContent = status.label;
+        chip.className = `text-[11px] font-semibold px-2.5 py-0.5 rounded-full max-w-[130px] truncate ${status.badgeClass}`;
+
+        document.getElementById('hero-today-date').textContent = formatLongWithDayID(todayDate);
+        const chanceBadge = document.getElementById('hero-chance-badge');
+        chanceBadge.textContent = `Peluang: ${status.chance}`;
+        if (status.phase === 'ovulation' || status.phase === 'peak') {
+          chanceBadge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-teal-600 text-white';
+        } else if (status.phase === 'fertile') {
+          chanceBadge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800';
+        } else if (status.phase === 'period') {
+          chanceBadge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-blush-50 text-blush-700';
+        } else {
+          chanceBadge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-gray-100 text-gray-700';
+        }
+
+        const headlineEl = document.getElementById('hero-headline');
+        const descEl = document.getElementById('hero-description');
+        const daysToOv = diffDays(cycle.ovulation, todayDate);
+
+        if (status.phase === 'ovulation') {
+          headlineEl.textContent = 'Hari Ini Puncak Ovulasi!';
+        } else if (status.phase === 'peak') {
+          headlineEl.textContent = `Masa Sangat Subur (${Math.abs(daysToOv)} Hari Menuju Ovulasi)`;
+        } else if (status.phase === 'fertile') {
+          headlineEl.textContent = status.dpo === 1
+            ? 'Masa Subur (H+1 Ovulasi)'
+            : `Masa Subur Dimulai (${Math.abs(daysToOv)} Hari ke Ovulasi)`;
+        } else if (status.phase === 'period') {
+          headlineEl.textContent = status.isPredictedPeriod ? 'Perkiraan Awal Siklus Baru' : `Hari ke-${status.cycleDay} Menstruasi`;
+        } else if (daysToOv > 0) {
+          headlineEl.textContent = `${daysToOv} Hari Menuju Puncak Ovulasi`;
+        } else {
+          const daysToNext = Math.max(0, diffDays(cycle.nextPeriod, todayDate));
+          headlineEl.textContent = `Fase Luteal • ${daysToNext} Hari ke Perkiraan Haid`;
+        }
+        descEl.textContent = status.advice;
+
+        // Peringatan jika tanggal HPHT sudah melewati 1 siklus penuh
+        const lateAlert = document.getElementById('hero-late-alert');
+        if (rawDelta >= state.cycleLength) {
+          const lateDays = rawDelta - state.cycleLength + 1;
+          lateAlert.classList.remove('hidden');
+          lateAlert.innerHTML = `<strong>Info Siklus:</strong> Tanggal hari ini sudah melewati ${state.cycleLength} hari sejak HPHT awal (perkiraan terlambat <strong>${lateDays} hari</strong> bila belum haid). Jika sudah haid, perbarui HPHT di formulir; jika belum, Anda dapat mencoba testpack.`;
+        } else {
+          lateAlert.classList.add('hidden');
+          lateAlert.textContent = '';
+        }
+
+        // 4 Kartu tanggal penting
+        document.getElementById('stat-fertile-window').textContent = `${formatShortID(cycle.fertileStart)} – ${formatShortID(cycle.fertileEnd)}`;
+        document.getElementById('stat-ovulation-day').textContent = formatShortID(cycle.ovulation);
+        document.getElementById('stat-test-day').textContent = formatShortID(cycle.testDay);
+        document.getElementById('stat-due-date').textContent = formatShortID(cycle.dueDate);
+      }
+
+      // =========================================================================
+      // 7. KALENDER INTERAKTIF & PANEL DETAIL HARIAN
+      // =========================================================================
+      function hasUserDailyLog(entry) {
+        if (!entry) return false;
+        return Boolean(
+          entry.intercourse
+          || entry.mucus
+          || entry.lh
+          || (entry.bbt && String(entry.bbt).trim() !== '')
+          || (entry.notes && String(entry.notes).trim() !== ''),
+        );
+      }
+
+      function renderCalendar() {
+        const monthLabel = document.getElementById('calendar-month-label');
+        const grid = document.getElementById('calendar-grid');
+        if (!monthLabel || !grid) return;
+
+        monthLabel.textContent = `${MONTH_NAMES[viewMonth]} ${viewYear}`;
+        const firstDayWeekday = new Date(viewYear, viewMonth, 1).getDay();
+        const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+        const todayKey = toDateKey(todayDate);
+
+        const cells = [];
+        for (let i = 0; i < firstDayWeekday; i++) {
+          cells.push('<div class="min-h-[54px] sm:min-h-[68px]" aria-hidden="true"></div>');
+        }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+          const date = new Date(viewYear, viewMonth, day, 12, 0, 0, 0);
+          const dateKey = toDateKey(date);
+          const status = getDayStatus(date);
+          const log = state.logs[dateKey] || {};
+          const isToday = dateKey === todayKey;
+          const isSelected = dateKey === selectedDateKey;
+          const microLabel = status.microLabel;
+
+          let cellClasses = 'bg-white border border-gray-100 text-gray-800 hover:bg-gray-50';
+          let microClass = 'text-gray-400';
+
+          if (status.phase === 'ovulation') {
+            cellClasses = 'bg-teal-600 text-white border border-teal-600 ovulation-pulse shadow-sm';
+            microClass = 'text-teal-50 font-semibold';
+          } else if (status.phase === 'peak') {
+            cellClasses = 'bg-emerald-200 border border-emerald-400 text-emerald-950';
+            microClass = 'text-emerald-900 font-semibold';
+          } else if (status.phase === 'fertile') {
+            cellClasses = 'bg-emerald-50 border border-emerald-200 text-emerald-900';
+            microClass = 'text-emerald-700 font-medium';
+          } else if (status.phase === 'test') {
+            cellClasses = 'bg-indigo-100 border border-indigo-200 text-indigo-950';
+            microClass = 'text-indigo-700 font-semibold';
+          } else if (status.isPredictedPeriod) {
+            cellClasses = 'period-predicted text-blush-700';
+            microClass = 'text-blush-600 font-medium';
+          } else if (status.isPeriod) {
+            cellClasses = 'bg-blush-100 border border-blush-300 text-blush-800';
+            microClass = 'text-blush-700 font-medium';
+          }
+
+          const indicators = [];
+          if (log.intercourse) {
+            indicators.push(`<span class="${status.phase === 'ovulation' ? 'text-rose-200' : 'text-rose-500'} text-[10px] leading-none" title="Berhubungan">♥</span>`);
+          }
+          if (log.lh === 'positif') {
+            indicators.push(`<span class="w-1.5 h-1.5 rounded-full ${status.phase === 'ovulation' ? 'bg-amber-200' : 'bg-teal-600'} inline-block" title="Tes LH Positif"></span>`);
+          }
+          if (log.bbt && !Number.isNaN(Number(log.bbt))) {
+            indicators.push(`<span class="w-1.5 h-1.5 rounded-full ${status.phase === 'ovulation' ? 'bg-white' : 'bg-indigo-500'} inline-block" title="Suhu Basal Tercatat"></span>`);
+          }
+
+          cells.push(`
+            <button
+              type="button"
+              data-date-key="${dateKey}"
+              class="calendar-day-btn relative min-h-[54px] sm:min-h-[68px] p-1 sm:p-1.5 rounded-2xl flex flex-col items-center justify-between transition active:scale-95 cursor-pointer ${cellClasses} ${isSelected ? 'day-selected z-10' : ''}"
+            >
+              <div class="w-full flex items-center justify-between px-0.5">
+                <span class="text-xs sm:text-sm font-bold leading-none">${day}</span>
+                ${isToday ? `<span class="w-1.5 h-1.5 rounded-full ${status.phase === 'ovulation' ? 'bg-white' : 'bg-gray-900'} inline-block" title="Hari ini"></span>` : ''}
+              </div>
+              <span class="text-[9px] sm:text-[10px] leading-tight truncate max-w-full ${microClass}">${microLabel}</span>
+              <div class="h-2.5 flex items-center justify-center gap-0.5">${indicators.join('')}</div>
+            </button>
+          `);
+        }
+
+        grid.innerHTML = cells.join('');
+
+        grid.querySelectorAll('.calendar-day-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            selectedDateKey = btn.getAttribute('data-date-key');
+            renderCalendar();
+            renderSelectedDayPanel();
+          });
+        });
+      }
+
+      function renderSelectedDayPanel() {
+        const date = parseDateKey(selectedDateKey);
+        const status = getDayStatus(date);
+        const log = state.logs[selectedDateKey] || {};
+
+        document.getElementById('selected-date-title').textContent = formatLongWithDayID(date);
+        const badge = document.getElementById('selected-date-badge');
+        badge.textContent = `${status.label} • H${status.cycleDay}`;
+        badge.className = `text-xs font-bold px-3 py-1.5 rounded-full ${status.badgeClass}`;
+
+        document.getElementById('selected-date-advice').textContent = status.advice;
+        document.getElementById('log-intercourse').checked = Boolean(log.intercourse);
+        document.getElementById('log-mucus').value = log.mucus || '';
+        document.getElementById('log-lh').value = log.lh || '';
+        document.getElementById('log-bbt').value = log.bbt || '';
+        document.getElementById('log-notes').value = log.notes || '';
+        document.getElementById('btn-clear-day-log').classList.toggle('hidden', !hasUserDailyLog(log));
+
+        // Checklist cepat vitamin untuk tanggal terpilih
+        const listEl = document.getElementById('daily-log-vitamins-list');
+        if (!state.vitamins.length) {
+          listEl.innerHTML = '<p class="text-xs text-gray-500">Belum ada daftar vitamin. Klik "Atur Daftar" untuk menambah.</p>';
+          return;
+        }
+        const checkedIds = getCheckedVitaminIds(selectedDateKey);
+        listEl.innerHTML = state.vitamins.map((vit) => {
+          const isChecked = checkedIds.includes(vit.id);
+          return `
+            <button
+              type="button"
+              data-inline-vit-id="${escapeHtml(vit.id)}"
+              class="inline-vit-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                isChecked
+                  ? 'bg-teal-600 text-white border-teal-600'
+                  : 'bg-white text-gray-700 border-gray-200 hover:border-teal-300'
+              }"
+            >
+              <span>${isChecked ? '✓' : '○'}</span>
+              <span>${escapeHtml(vit.name)}</span>
+            </button>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('.inline-vit-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            toggleVitaminCheck(selectedDateKey, btn.getAttribute('data-inline-vit-id'));
+          });
+        });
+      }
+
+      // =========================================================================
+      // 8. VITAMIN HARIAN, STREAK & PENGINGAT
+      // =========================================================================
+      function getCheckedVitaminIds(dateKey) {
+        const entry = state.logs[dateKey];
+        if (!entry || !Array.isArray(entry.vitamins)) return [];
+        const validSet = new Set(state.vitamins.map((v) => v.id));
+        return entry.vitamins.filter((id) => validSet.has(id));
+      }
+
+      function toggleVitaminCheck(dateKey, vitId) {
+        if (!state.logs[dateKey]) state.logs[dateKey] = {};
+        const current = getCheckedVitaminIds(dateKey);
+        const idx = current.indexOf(vitId);
+        if (idx >= 0) {
+          current.splice(idx, 1);
+        } else {
+          current.push(vitId);
+        }
+        state.logs[dateKey].vitamins = current;
+
+        if (!hasUserDailyLog(state.logs[dateKey]) && current.length === 0) {
+          delete state.logs[dateKey];
+        }
+        saveState();
+        renderSidebarVitaminWidget();
+        renderVitaminsTab();
+        if (dateKey === selectedDateKey) {
+          renderSelectedDayPanel();
+        }
+      }
+
+      function calculateVitaminStreak() {
+        const total = state.vitamins.length;
+        if (total === 0) return 0;
+
+        let streak = 0;
+        let offset = 0;
+        const todayDone = getCheckedVitaminIds(toDateKey(todayDate)).length >= total;
+        // Bila hari ini belum lengkap, tetap hitung streak berjalan hingga kemarin
+        if (!todayDone) offset = -1;
+
+        for (let i = 0; i < 365; i++) {
+          const checkKey = toDateKey(addDays(todayDate, offset - i));
+          if (getCheckedVitaminIds(checkKey).length >= total) {
+            streak++;
+          } else {
+            break;
+          }
+        }
+        return streak;
+      }
+
+      function isVitaminReminderDueToday() {
+        if (!state.vitaminReminder.enabled || state.vitamins.length === 0) return false;
+        const todayDone = getCheckedVitaminIds(toDateKey(todayDate)).length >= state.vitamins.length;
+        if (todayDone) return false;
+
+        const now = new Date();
+        const currentHHMM = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        return currentHHMM >= state.vitaminReminder.time;
+      }
+
+      function renderSidebarVitaminWidget() {
+        const total = state.vitamins.length;
+        const done = getCheckedVitaminIds(toDateKey(todayDate)).length;
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+        const streak = calculateVitaminStreak();
+
+        document.getElementById('sidebar-vit-subtitle').textContent = total > 0
+          ? `${done} dari ${total} selesai`
+          : 'Belum ada daftar vitamin';
+        document.getElementById('sidebar-vit-progress').style.width = `${pct}%`;
+        document.getElementById('sidebar-vit-streak').textContent = `🔥 ${streak} hr`;
+        document.getElementById('sidebar-vit-alert-dot').classList.toggle('hidden', !isVitaminReminderDueToday());
+      }
+
+      function renderVitaminsTab() {
+        const viewDate = parseDateKey(vitaminViewDateKey);
+        const isToday = vitaminViewDateKey === toDateKey(todayDate);
+        document.getElementById('vitamin-date-label').textContent = `${formatLongWithDayID(viewDate)}${isToday ? ' (Hari Ini)' : ''}`;
+
+        const total = state.vitamins.length;
+        const checkedIds = getCheckedVitaminIds(vitaminViewDateKey);
+        const done = checkedIds.length;
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+        const streak = calculateVitaminStreak();
+
+        document.getElementById('vitamin-progress-text').textContent = total > 0
+          ? `${done} dari ${total} suplemen selesai`
+          : 'Belum ada suplemen terdaftar';
+        document.getElementById('vitamin-progress-bar').style.width = `${pct}%`;
+        document.getElementById('vitamin-streak-badge').textContent = `Streak: ${streak} hari berturut-turut`;
+
+        document.getElementById('toggle-vitamin-reminder').checked = Boolean(state.vitaminReminder.enabled);
+        document.getElementById('input-reminder-time').value = state.vitaminReminder.time || '08:00';
+
+        // Banner pengingat harian
+        const banner = document.getElementById('vitamin-reminder-banner');
+        const due = isVitaminReminderDueToday();
+        banner.classList.toggle('hidden', !due);
+        if (due) {
+          const remaining = total - getCheckedVitaminIds(toDateKey(todayDate)).length;
+          document.getElementById('vitamin-reminder-banner-text').textContent =
+            `Masih ada ${remaining} vitamin hari ini yang belum ditandai (jadwal pukul ${state.vitaminReminder.time}).`;
+        }
+
+        const container = document.getElementById('vitamin-checklist-container');
+        if (total === 0) {
+          container.innerHTML = '<div class="rounded-2xl border border-dashed border-gray-200 p-6 text-center text-xs sm:text-sm text-gray-500">Daftar vitamin kosong. Tambahkan vitamin di formulir bawah.</div>';
+          return;
+        }
+
+        const slotOrder = { pagi: 1, siang: 2, sore: 3, malam: 4 };
+        const sorted = [...state.vitamins].sort((a, b) => (slotOrder[a.slot] || 9) - (slotOrder[b.slot] || 9));
+
+        container.innerHTML = sorted.map((vit) => {
+          const isChecked = checkedIds.includes(vit.id);
+          const slotLabel = SLOT_LABELS[vit.slot] || 'Harian';
+          return `
+            <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl border transition ${
+              isChecked ? 'bg-teal-50/80 border-teal-200' : 'bg-gray-50/70 border-gray-100'
+            }">
+              <button
+                type="button"
+                data-toggle-vit-id="${escapeHtml(vit.id)}"
+                class="vit-toggle-btn flex-1 flex items-center gap-3 text-left cursor-pointer min-w-0"
+              >
+                <span class="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 transition ${
+                  isChecked ? 'bg-teal-600 text-white' : 'bg-white border border-gray-300 text-transparent'
+                }">✓</span>
+                <div class="min-w-0">
+                  <p class="text-sm font-bold truncate ${isChecked ? 'line-through text-gray-500' : 'text-gray-900'}">${escapeHtml(vit.name)}</p>
+                  <p class="text-[11px] text-gray-500 truncate">${escapeHtml(slotLabel)}${vit.dose ? ` • ${escapeHtml(vit.dose)}` : ''}</p>
+                </div>
+              </button>
+              <button
+                type="button"
+                data-delete-vit-id="${escapeHtml(vit.id)}"
+                class="vit-delete-btn p-2 rounded-xl text-gray-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer shrink-0"
+                title="Hapus vitamin"
+                aria-label="Hapus ${escapeHtml(vit.name)}"
+              >
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 6h18"></path>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path>
+                </svg>
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        container.querySelectorAll('.vit-toggle-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            toggleVitaminCheck(vitaminViewDateKey, btn.getAttribute('data-toggle-vit-id'));
+          });
+        });
+        container.querySelectorAll('.vit-delete-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const delId = btn.getAttribute('data-delete-vit-id');
+            const target = state.vitamins.find((v) => v.id === delId);
+            state.vitamins = state.vitamins.filter((v) => v.id !== delId);
+            saveState();
+            renderSelectedDayPanel();
+            renderSidebarVitaminWidget();
+            renderVitaminsTab();
+            if (target) showToast(`${target.name} dihapus dari daftar.`, 'info');
+          });
+        });
+      }
+
+      function checkVitaminReminder() {
+        renderSidebarVitaminWidget();
+        if (currentTab === 'vitamins') {
+          renderVitaminsTab();
+        }
+        const todayKey = toDateKey(todayDate);
+        if (!isVitaminReminderDueToday() || state.vitaminReminder.lastNotifiedDate === todayKey) {
+          return;
+        }
+        state.vitaminReminder.lastNotifiedDate = todayKey;
+        saveState();
+
+        const remaining = state.vitamins.length - getCheckedVitaminIds(todayKey).length;
+        const msg = `Waktunya minum vitamin promil! Masih ada ${remaining} suplemen hari ini.`;
+        showToast(msg, 'info');
+
+        try {
+          if ('Notification' in window && window.Notification.permission === 'granted') {
+            new window.Notification('Pengingat Vitamin Promil', { body: msg });
+          }
+        } catch (err) {
+          console.warn('Notifikasi browser tidak dapat ditampilkan:', err);
+        }
+      }
+
+      // =========================================================================
+      // 9. GRAFIK SUHU BASAL TUBUH (BBT) INTERAKTIF DENGAN D3.JS
+      // =========================================================================
+      function getBbtDataset() {
+        const activeCycle = getCycleData(getActiveCycleIndex());
+        const thirtyDaysAgo = addDays(todayDate, -29);
+        const points = [];
+        let hasDemo = false;
+
+        Object.keys(state.logs).sort().forEach((dateKey) => {
+          const entry = state.logs[dateKey];
+          if (!entry || !entry.bbt) return;
+          const temp = Number(entry.bbt);
+          if (Number.isNaN(temp) || temp < 35 || temp > 40) return;
+          if (entry.isDemoBbt) hasDemo = true;
+
+          const date = parseDateKey(dateKey);
+          if (bbtRange === 'cycle') {
+            if (date < activeCycle.start || date >= activeCycle.nextPeriod) return;
+          } else if (bbtRange === '30d') {
+            if (date < thirtyDaysAgo || date > todayDate) return;
+          }
+
+          points.push({
+            dateKey,
+            date,
+            temp,
+            lh: entry.lh || '',
+            mucus: entry.mucus || '',
+            intercourse: Boolean(entry.intercourse),
+            status: getDayStatus(date),
+            isDemo: Boolean(entry.isDemoBbt),
+          });
+        });
+
+        return { points, hasDemo, activeCycle };
+      }
+
+      function renderBbtTab() {
+        document.querySelectorAll('.bbt-range-btn').forEach((btn) => {
+          const active = btn.getAttribute('data-bbt-range') === bbtRange;
+          btn.className = active
+            ? 'bbt-range-btn px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold bg-white text-gray-900 shadow-sm cursor-pointer transition'
+            : 'bbt-range-btn px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold text-gray-600 cursor-pointer transition';
+        });
+
+        const { points, hasDemo, activeCycle } = getBbtDataset();
+        document.getElementById('bbt-demo-banner').classList.toggle('hidden', !hasDemo);
+        document.getElementById('bbt-empty-actions').classList.toggle('hidden', points.length >= 2);
+        document.getElementById('bbt-empty-actions').classList.toggle('flex', points.length < 2);
+
+        const quickDate = document.getElementById('quick-bbt-date');
+        if (quickDate && !quickDate.value) {
+          quickDate.value = toDateKey(todayDate);
+        }
+
+        const prePts = points.filter((p) => p.date <= activeCycle.ovulation);
+        const postPts = points.filter((p) => p.date > activeCycle.ovulation);
+        const avg = (arr) => arr.reduce((sum, p) => sum + p.temp, 0) / arr.length;
+
+        const preAvg = prePts.length ? avg(prePts) : null;
+        const postAvg = postPts.length ? avg(postPts) : null;
+        const shift = preAvg !== null && postAvg !== null ? postAvg - preAvg : null;
+
+        document.getElementById('bbt-stat-pre').textContent = preAvg !== null ? `${preAvg.toFixed(2)} °C` : '—';
+        document.getElementById('bbt-stat-post').textContent = postAvg !== null ? `${postAvg.toFixed(2)} °C` : '—';
+        document.getElementById('bbt-stat-shift').textContent = shift !== null
+          ? `${shift >= 0 ? '+' : ''}${shift.toFixed(2)} °C`
+          : '—';
+        document.getElementById('bbt-stat-count').textContent = `${points.length} hari`;
+
+        if (currentTab === 'bbt') {
+          renderBbtChart();
+        }
+      }
+
+      function renderBbtChart() {
+        const container = document.getElementById('bbt-chart-container');
+        const tooltip = document.getElementById('bbt-tooltip');
+        if (!container || container.clientWidth === 0) return;
+
+        tooltip.classList.add('opacity-0');
+        container.innerHTML = '';
+
+        const { points, activeCycle } = getBbtDataset();
+        if (typeof d3 === 'undefined') {
+          container.innerHTML = '<div class="h-[240px] flex items-center justify-center text-center text-xs sm:text-sm text-gray-500 px-4">Pustaka grafik D3.js gagal dimuat. Pastikan perangkat terhubung ke internet.</div>';
+          return;
+        }
+        if (points.length < 2) {
+          container.innerHTML = '<div class="h-[240px] flex flex-col items-center justify-center text-center px-4 gap-2"><p class="text-sm font-bold text-gray-700">Belum cukup data suhu basal</p><p class="text-xs text-gray-500 max-w-xs">Tambahkan minimal 2 catatan suhu basal pagi di form bawah atau klik <strong>Isi Contoh 18 Hari</strong>.</p></div>';
+          return;
+        }
+
+        const dark = isDarkMode();
+        const width = container.clientWidth;
+        const height = width < 480 ? 260 : 310;
+        const margin = { top: 20, right: 20, bottom: 42, left: 46 };
+        const innerW = Math.max(120, width - margin.left - margin.right);
+        const innerH = Math.max(120, height - margin.top - margin.bottom);
+
+        const svg = d3.select(container)
+          .append('svg')
+          .attr('viewBox', `0 0 ${width} ${height}`)
+          .style('width', '100%')
+          .style('height', `${height}px`)
+          .style('overflow', 'visible');
+
+        const defs = svg.append('defs');
+        const gradId = 'bbtAreaGrad';
+        const grad = defs.append('linearGradient')
+          .attr('id', gradId)
+          .attr('x1', '0%').attr('y1', '0%')
+          .attr('x2', '0%').attr('y2', '100%');
+        grad.append('stop').attr('offset', '0%').attr('stop-color', '#f43f6b').attr('stop-opacity', dark ? 0.35 : 0.25);
+        grad.append('stop').attr('offset', '100%').attr('stop-color', '#f43f6b').attr('stop-opacity', 0.02);
+
+        const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
+
+        const xExtent = d3.extent(points, (d) => d.date);
+        const xScale = d3.scaleTime()
+          .domain([d3.timeDay.offset(xExtent[0], -0.4), d3.timeDay.offset(xExtent[1], 0.4)])
+          .range([0, innerW]);
+
+        const minTemp = d3.min(points, (d) => d.temp);
+        const maxTemp = d3.max(points, (d) => d.temp);
+        const yScale = d3.scaleLinear()
+          .domain([Math.floor((minTemp - 0.15) * 10) / 10, Math.ceil((maxTemp + 0.15) * 10) / 10])
+          .nice(5)
+          .range([innerH, 0]);
+
+        // Sorotan zona masa subur di latar belakang grafik
+        const fertStart = xScale(activeCycle.fertileStart);
+        const fertEnd = xScale(activeCycle.fertileEnd);
+        const clampedStart = Math.max(0, Math.min(innerW, fertStart));
+        const clampedEnd = Math.max(0, Math.min(innerW, fertEnd));
+        if (clampedEnd > clampedStart) {
+          g.append('rect')
+            .attr('x', clampedStart)
+            .attr('y', 0)
+            .attr('width', clampedEnd - clampedStart)
+            .attr('height', innerH)
+            .attr('rx', 8)
+            .attr('fill', dark ? 'rgba(52, 211, 153, 0.12)' : 'rgba(167, 243, 208, 0.45)');
+        }
+
+        // Garis kisi horizontal
+        g.append('g')
+          .call(d3.axisLeft(yScale).ticks(5).tickSize(-innerW).tickFormat(''))
+          .call((ax) => ax.select('.domain').remove())
+          .call((ax) => ax.selectAll('line').attr('stroke', dark ? '#293645' : '#e5e7eb').attr('stroke-dasharray', '3,3'));
+
+        // Coverline pra-ovulasi
+        const prePts = points.filter((p) => p.date <= activeCycle.ovulation);
+        if (prePts.length >= 2) {
+          const coverVal = d3.mean(prePts, (d) => d.temp) + 0.05;
+          if (coverVal >= yScale.domain()[0] && coverVal <= yScale.domain()[1]) {
+            g.append('line')
+              .attr('x1', 0).attr('x2', innerW)
+              .attr('y1', yScale(coverVal)).attr('y2', yScale(coverVal))
+              .attr('stroke', '#f59e0b')
+              .attr('stroke-width', 1.8)
+              .attr('stroke-dasharray', '5,4');
+            g.append('text')
+              .attr('x', innerW - 4)
+              .attr('y', yScale(coverVal) - 5)
+              .attr('text-anchor', 'end')
+              .attr('fill', dark ? '#fcd34d' : '#b45309')
+              .attr('font-size', '10px')
+              .attr('font-weight', '700')
+              .text(`Coverline ${coverVal.toFixed(2)}°C`);
+          }
+        }
+
+        // Area & kurva suhu basal
+        const area = d3.area()
+          .x((d) => xScale(d.date))
+          .y0(innerH)
+          .y1((d) => yScale(d.temp))
+          .curve(d3.curveMonotoneX);
+
+        const line = d3.line()
+          .x((d) => xScale(d.date))
+          .y((d) => yScale(d.temp))
+          .curve(d3.curveMonotoneX);
+
+        g.append('path').datum(points).attr('fill', `url(#${gradId})`).attr('d', area);
+        g.append('path')
+          .datum(points)
+          .attr('fill', 'none')
+          .attr('stroke', '#f43f6b')
+          .attr('stroke-width', 2.6)
+          .attr('d', line);
+
+        // Sumbu X dan Y
+        const tickCount = width < 480 ? 4 : 7;
+        g.append('g')
+          .attr('transform', `translate(0,${innerH})`)
+          .call(d3.axisBottom(xScale).ticks(tickCount).tickFormat((d) => formatShortID(d)))
+          .call((ax) => ax.select('.domain').attr('stroke', dark ? '#334155' : '#cbd5e1'))
+          .call((ax) => ax.selectAll('text').attr('fill', dark ? '#94a3b8' : '#64748b').attr('font-size', '10px'));
+
+        g.append('g')
+          .call(d3.axisLeft(yScale).ticks(5).tickFormat((d) => `${d.toFixed(1)}°`))
+          .call((ax) => ax.select('.domain').remove())
+          .call((ax) => ax.selectAll('text').attr('fill', dark ? '#94a3b8' : '#64748b').attr('font-size', '10px'));
+
+        const showPointTooltip = (event, d) => {
+          const lines = [
+            `<div class="font-bold">${formatShortID(d.date)} (H${d.status.cycleDay})</div>`,
+            `<div>Suhu: <strong>${d.temp.toFixed(2)} °C</strong></div>`,
+          ];
+          if (d.lh) lines.push(`<div>Tes LH: ${escapeHtml(LH_LABELS[d.lh] || d.lh)}</div>`);
+          if (d.mucus) lines.push(`<div>Lendir: ${escapeHtml(MUCUS_LABELS[d.mucus] || d.mucus)}</div>`);
+          if (d.intercourse) lines.push('<div class="text-rose-300 font-semibold">♥ Berhubungan</div>');
+          if (d.isDemo) lines.push('<div class="text-amber-300 text-[10px]">Data simulasi</div>');
+
+          tooltip.innerHTML = lines.join('');
+          tooltip.classList.remove('opacity-0');
+
+          const xPos = margin.left + xScale(d.date);
+          const yPos = margin.top + yScale(d.temp);
+          const clampedLeft = Math.max(8, Math.min(width - 150, xPos - 65));
+          const clampedTop = yPos > 95 ? yPos - 74 : yPos + 18;
+          tooltip.style.left = `${clampedLeft}px`;
+          tooltip.style.top = `${clampedTop}px`;
+        };
+
+        // Titik data + marker LH positif & hubungan intim
+        points.forEach((d) => {
+          const px = xScale(d.date);
+          const py = yScale(d.temp);
+          if (d.intercourse) {
+            g.append('text')
+              .attr('x', px)
+              .attr('y', innerH + 30)
+              .attr('text-anchor', 'middle')
+              .attr('font-size', '11px')
+              .attr('fill', '#f43f6b')
+              .text('♥');
+          }
+
+          g.append('circle')
+            .attr('cx', px)
+            .attr('cy', py)
+            .attr('r', d.lh === 'positif' ? 6 : 4.5)
+            .attr('fill', d.lh === 'positif' ? (dark ? '#18212b' : '#ffffff') : '#f43f6b')
+            .attr('stroke', d.lh === 'positif' ? '#14b8a6' : (dark ? '#18212b' : '#ffffff'))
+            .attr('stroke-width', d.lh === 'positif' ? 2.5 : 1.5)
+            .style('cursor', 'pointer')
+            .on('mouseenter', (ev) => showPointTooltip(ev, d))
+            .on('touchstart', (ev) => showPointTooltip(ev, d), { passive: true })
+            .on('click', (ev) => showPointTooltip(ev, d))
+            .on('mouseleave', () => tooltip.classList.add('opacity-0'));
+        });
+      }
+
+      function loadSampleBbtData() {
+        const activeCycle = getCycleData(getActiveCycleIndex());
+        const offsets = [
+          { d: -9, t: 36.28 }, { d: -8, t: 36.31 }, { d: -7, t: 36.25 },
+          { d: -6, t: 36.30 }, { d: -5, t: 36.27, int: true }, { d: -4, t: 36.32 },
+          { d: -3, t: 36.26, int: true, mucus: 'krim' }, { d: -2, t: 36.22, mucus: 'putih_telur' },
+          { d: -1, t: 36.18, int: true, lh: 'positif', mucus: 'putih_telur' },
+          { d: 0, t: 36.29, int: true, lh: 'positif', mucus: 'putih_telur' },
+          { d: 1, t: 36.56 }, { d: 2, t: 36.64 }, { d: 3, t: 36.68 },
+          { d: 4, t: 36.62 }, { d: 5, t: 36.71 }, { d: 6, t: 36.67 },
+          { d: 7, t: 36.73 }, { d: 8, t: 36.69 },
+        ];
+
+        offsets.forEach((item) => {
+          const dk = toDateKey(addDays(activeCycle.ovulation, item.d));
+          const existing = state.logs[dk] || {};
+          // Jangan timpa suhu asli yang pernah dimasukkan pengguna
+          if (existing.bbt && !existing.isDemoBbt) return;
+          state.logs[dk] = {
+            ...existing,
+            bbt: item.t.toFixed(2),
+            isDemoBbt: true,
+            lh: existing.lh || item.lh || '',
+            mucus: existing.mucus || item.mucus || '',
+            intercourse: existing.intercourse || Boolean(item.int),
+          };
+        });
+
+        bbtRange = 'cycle';
+        saveState();
+        renderCalendar();
+        renderSelectedDayPanel();
+        renderBbtTab();
+        showToast('Contoh grafik BBT 18 hari dimuat!');
+      }
+
+      function clearSampleBbtData() {
+        Object.keys(state.logs).forEach((dk) => {
+          const entry = state.logs[dk];
+          if (entry && entry.isDemoBbt) {
+            delete entry.bbt;
+            delete entry.isDemoBbt;
+            const hasVits = Array.isArray(entry.vitamins) && entry.vitamins.length > 0;
+            if (!hasUserDailyLog(entry) && !hasVits) {
+              delete state.logs[dk];
+            }
+          }
+        });
+        saveState();
+        renderCalendar();
+        renderSelectedDayPanel();
+        renderBbtTab();
+        showToast('Data simulasi BBT dihapus.', 'info');
+      }
+
+      // =========================================================================
+      // 10. PROYEKSI 3 SIKLUS KE DEPAN & RIWAYAT RATA-RATA SIKLUS
+      // =========================================================================
+      function renderProjections() {
+        const container = document.getElementById('projections-container');
+        if (!container) return;
+        const startIdx = getActiveCycleIndex();
+
+        const cards = [0, 1, 2].map((offset) => {
+          const c = getCycleData(startIdx + offset);
+          const title = offset === 0 ? 'Siklus Saat Ini' : `Siklus +${offset} (${MONTH_NAMES[c.ovulation.getMonth()]})`;
+          return `
+            <article class="rounded-2xl border ${offset === 0 ? 'border-teal-300 bg-teal-50/40' : 'border-gray-100 bg-gray-50/70'} p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h4 class="text-sm sm:text-base font-bold text-gray-900">${title}</h4>
+                <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-blush-50 text-blush-700">
+                  Haid: ${formatShortID(c.start)} – ${formatShortID(c.periodEnd)}
+                </span>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                <div class="rounded-xl bg-white border border-emerald-100 p-2.5">
+                  <p class="text-[10px] font-semibold text-emerald-700 uppercase">Masa Subur</p>
+                  <p class="font-bold text-gray-900 mt-0.5">${formatShortID(c.fertileStart)} – ${formatShortID(c.fertileEnd)}</p>
+                </div>
+                <div class="rounded-xl bg-teal-600 text-white p-2.5">
+                  <p class="text-[10px] font-semibold text-teal-100 uppercase">Ovulasi</p>
+                  <p class="font-bold mt-0.5">${formatShortID(c.ovulation)}</p>
+                </div>
+                <div class="rounded-xl bg-white border border-indigo-100 p-2.5">
+                  <p class="text-[10px] font-semibold text-indigo-700 uppercase">Testpack</p>
+                  <p class="font-bold text-gray-900 mt-0.5">${formatShortID(c.testDay)}</p>
+                </div>
+                <div class="rounded-xl bg-white border border-blush-100 p-2.5">
+                  <p class="text-[10px] font-semibold text-blush-700 uppercase">Perkiraan HPL</p>
+                  <p class="font-bold text-gray-900 mt-0.5">${formatFullID(c.dueDate)}</p>
+                </div>
+              </div>
+            </article>
+          `;
+        });
+
+        container.innerHTML = cards.join('');
+      }
+
+      function renderHistory() {
+        const listEl = document.getElementById('history-list');
+        const analysisEl = document.getElementById('history-analysis');
+        if (!listEl || !analysisEl) return;
+
+        const sortedAsc = [...state.history].sort((a, b) => (a < b ? -1 : 1));
+        if (sortedAsc.length === 0) {
+          computedAverageCycle = null;
+          listEl.innerHTML = '<p class="text-xs text-gray-500 italic">Belum ada tanggal riwayat yang ditambahkan.</p>';
+          analysisEl.classList.add('hidden');
+          return;
+        }
+
+        const intervals = [];
+        for (let i = 1; i < sortedAsc.length; i++) {
+          const gap = diffDays(parseDateKey(sortedAsc[i]), parseDateKey(sortedAsc[i - 1]));
+          if (gap >= 15 && gap <= 90) {
+            intervals.push(gap);
+          }
+        }
+
+        listEl.innerHTML = [...sortedAsc].reverse().map((dateKey) => {
+          const ascIdx = sortedAsc.indexOf(dateKey);
+          const prevGap = ascIdx > 0 ? diffDays(parseDateKey(dateKey), parseDateKey(sortedAsc[ascIdx - 1])) : null;
+          return `
+            <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl border border-gray-100 bg-gray-50/70">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-xs sm:text-sm font-semibold text-gray-900">${formatFullID(parseDateKey(dateKey))}</span>
+                ${prevGap && prevGap >= 15 && prevGap <= 90 ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blush-50 text-blush-700">${prevGap} hr</span>` : ''}
+              </div>
+              <button
+                type="button"
+                data-remove-history="${escapeHtml(dateKey)}"
+                class="remove-history-btn text-xs font-semibold text-gray-400 hover:text-rose-600 px-2 py-1 rounded-lg hover:bg-rose-50 transition cursor-pointer"
+                aria-label="Hapus tanggal ${escapeHtml(dateKey)}"
+              >
+                Hapus
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('.remove-history-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const targetKey = btn.getAttribute('data-remove-history');
+            state.history = state.history.filter((d) => d !== targetKey);
+            saveState();
+            renderHistory();
+          });
+        });
+
+        if (intervals.length >= 1) {
+          const rawAvg = intervals.reduce((a, b) => a + b, 0) / intervals.length;
+          computedAverageCycle = clampNumber(rawAvg, 21, 45, 28);
+          const spread = Math.max(...intervals) - Math.min(...intervals);
+          const isRegular = spread <= 7 && computedAverageCycle >= 21 && computedAverageCycle <= 35;
+
+          document.getElementById('history-analysis-title').textContent =
+            `Rata-rata Siklus: ${computedAverageCycle} hari (${isRegular ? 'Relatif Teratur' : 'Bervariasi'})`;
+          document.getElementById('history-analysis-desc').textContent =
+            `Dihitung dari ${intervals.length} jeda siklus (rentang ${Math.min(...intervals)}–${Math.max(...intervals)} hari).`;
+          analysisEl.classList.remove('hidden');
+        } else {
+          computedAverageCycle = null;
+          analysisEl.classList.add('hidden');
+        }
+      }
+
+      // =========================================================================
+      // 11. RENDER UTAMA
+      // =========================================================================
+      function renderAll() {
+        syncFormInputs();
+        renderHero();
+        renderCalendar();
+        renderSelectedDayPanel();
+        renderBbtTab();
+        renderSidebarVitaminWidget();
+        renderVitaminsTab();
+        renderProjections();
+        renderHistory();
+      }
+
+      // =========================================================================
+      // 12B. KONTROL HALAMAN LOADING & PANDUAN AWAL (INTRO OVERLAY)
+      // =========================================================================
+      function setIntroGuideStep(step) {
+        introStep = step === 'formula' ? 'formula' : 'usage';
+        const isFormula = introStep === 'formula';
+
+        const tabUsage = document.getElementById('intro-tab-usage');
+        const tabFormula = document.getElementById('intro-tab-formula');
+        const panelUsage = document.getElementById('intro-panel-usage');
+        const panelFormula = document.getElementById('intro-panel-formula');
+        const btnPrev = document.getElementById('btn-intro-prev');
+        const btnNext = document.getElementById('btn-intro-next');
+        const guideBody = document.getElementById('intro-guide-body');
+
+        panelUsage.classList.toggle('hidden', isFormula);
+        panelFormula.classList.toggle('hidden', !isFormula);
+
+        tabUsage.className = !isFormula
+          ? 'py-2.5 px-3 rounded-xl text-xs font-bold bg-blush-600 text-white shadow-sm transition cursor-pointer'
+          : 'py-2.5 px-3 rounded-xl text-xs font-semibold text-gray-600 hover:text-gray-900 transition cursor-pointer';
+        tabFormula.className = isFormula
+          ? 'py-2.5 px-3 rounded-xl text-xs font-bold bg-teal-600 text-white shadow-sm transition cursor-pointer'
+          : 'py-2.5 px-3 rounded-xl text-xs font-semibold text-gray-600 hover:text-gray-900 transition cursor-pointer';
+
+        btnPrev.classList.toggle('hidden', !isFormula);
+        btnNext.textContent = isFormula
+          ? 'Mulai Gunakan Aplikasi'
+          : 'Lanjut: Cara Hitung Masa Subur →';
+
+        if (guideBody) guideBody.scrollTop = 0;
+      }
+
+      function showIntroGuideStage() {
+        if (introTimer) {
+          clearInterval(introTimer);
+          introTimer = null;
+        }
+        const loadingStage = document.getElementById('intro-loading-stage');
+        const guideStage = document.getElementById('intro-guide-stage');
+        const skipCheck = document.getElementById('intro-dont-show-again');
+
+        if (skipCheck) skipCheck.checked = Boolean(state.skipIntroGuide);
+        setIntroGuideStep('usage');
+        loadingStage.classList.add('hidden');
+        guideStage.classList.remove('hidden');
+      }
+
+      function closeIntroOverlay() {
+        if (introClosing) return;
+        introClosing = true;
+
+        if (introTimer) {
+          clearInterval(introTimer);
+          introTimer = null;
+        }
+
+        const skipCheck = document.getElementById('intro-dont-show-again');
+        if (skipCheck) {
+          state.skipIntroGuide = Boolean(skipCheck.checked);
+          saveState();
+        }
+
+        const overlay = document.getElementById('intro-overlay');
+        overlay.classList.add('intro-closing');
+        document.body.classList.remove('overflow-hidden');
+
+        setTimeout(() => {
+          overlay.classList.add('hidden');
+          overlay.classList.remove('intro-closing');
+          introClosing = false;
+          // Gambar ulang grafik jika tab BBT sedang aktif
+          if (currentTab === 'bbt') renderBbtChart();
+        }, 300);
+      }
+
+      function startIntroSequence(openGuideDirectly = false) {
+        if (introTimer) {
+          clearInterval(introTimer);
+          introTimer = null;
+        }
+        introClosing = false;
+
+        const overlay = document.getElementById('intro-overlay');
+        const loadingStage = document.getElementById('intro-loading-stage');
+        const guideStage = document.getElementById('intro-guide-stage');
+        const progressBar = document.getElementById('intro-progress-bar');
+        const progressPct = document.getElementById('intro-progress-percent');
+        const statusText = document.getElementById('intro-loading-status');
+
+        overlay.classList.remove('hidden', 'intro-closing');
+        document.body.classList.add('overflow-hidden');
+
+        if (openGuideDirectly) {
+          showIntroGuideStage();
+          return;
+        }
+
+        loadingStage.classList.remove('hidden');
+        guideStage.classList.add('hidden');
+        progressBar.style.width = '0%';
+        progressPct.textContent = '0%';
+        statusText.textContent = 'Menyiapkan data siklus Anda...';
+
+        const durationMs = 1900;
+        const startAt = Date.now();
+
+        introTimer = setInterval(() => {
+          const elapsed = Date.now() - startAt;
+          const pct = Math.min(100, Math.round((elapsed / durationMs) * 100));
+          progressBar.style.width = `${pct}%`;
+          progressPct.textContent = `${pct}%`;
+
+          if (pct < 35) {
+            statusText.textContent = 'Menyiapkan data siklus Anda...';
+          } else if (pct < 70) {
+            statusText.textContent = 'Menghitung prediksi masa subur & ovulasi...';
+          } else if (pct < 100) {
+            statusText.textContent = 'Menyiapkan panduan & rumus promil...';
+          } else {
+            statusText.textContent = 'Siap digunakan!';
+            clearInterval(introTimer);
+            introTimer = null;
+            setTimeout(() => {
+              if (state.skipIntroGuide) {
+                closeIntroOverlay();
+              } else {
+                showIntroGuideStage();
+              }
+            }, 260);
+          }
+        }, 30);
+      }
+
+      // =========================================================================
+      // 13. EVENT LISTENERS & NAVIGASI TAB
+      // =========================================================================
+      function switchTab(tabName) {
+        currentTab = tabName;
+        const panels = ['calendar', 'bbt', 'vitamins', 'projections', 'tips'];
+        panels.forEach((p) => {
+          document.getElementById(`tab-panel-${p}`).classList.toggle('hidden', p !== tabName);
+        });
+
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          const isActive = btn.getAttribute('data-tab') === tabName;
+          btn.className = isActive
+            ? 'tab-btn flex-1 min-w-[88px] py-2.5 px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold transition cursor-pointer whitespace-nowrap bg-gray-900 text-white shadow-sm'
+            : 'tab-btn flex-1 min-w-[88px] py-2.5 px-2.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-semibold transition cursor-pointer whitespace-nowrap text-gray-600 hover:bg-gray-50';
+        });
+
+        // Gambar ulang grafik D3 setelah kontainer terlihat agar lebar SVG akurat
+        if (tabName === 'bbt') {
+          window.requestAnimationFrame(() => renderBbtChart());
+        }
+      }
+
+      function bindEvents() {
+        // Tab buttons
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+        });
+
+        // Update interaktif saat menggeser slider / mengubah HPHT
+        document.getElementById('input-hpht').addEventListener('change', (e) => {
+          if (e.target.value) {
+            state.hpht = e.target.value;
+            saveState();
+            renderAll();
+          }
+        });
+
+        document.getElementById('input-cycle-length').addEventListener('input', (e) => {
+          state.cycleLength = clampNumber(e.target.value, 21, 45, 28);
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById('input-period-duration').addEventListener('input', (e) => {
+          state.periodDuration = clampNumber(e.target.value, 2, 10, 5);
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById('input-luteal-length').addEventListener('input', (e) => {
+          state.lutealLength = clampNumber(e.target.value, 10, 16, 14);
+          saveState();
+          renderAll();
+        });
+
+        // Tombol preset panjang siklus
+        document.querySelectorAll('.cycle-preset-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.cycleLength = Number(btn.getAttribute('data-cycle-preset'));
+            saveState();
+            renderAll();
+          });
+        });
+
+        // Toggle pengaturan lanjutan fase luteal
+        document.getElementById('btn-toggle-advanced').addEventListener('click', () => {
+          const panel = document.getElementById('advanced-panel');
+          const chevron = document.getElementById('advanced-chevron');
+          const btn = document.getElementById('btn-toggle-advanced');
+          const isHidden = panel.classList.contains('hidden');
+          panel.classList.toggle('hidden', !isHidden);
+          chevron.classList.toggle('rotate-180', isHidden);
+          btn.setAttribute('aria-expanded', String(isHidden));
+        });
+
+        // Submit form utama
+        document.getElementById('cycle-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const hphtVal = document.getElementById('input-hpht').value;
+          if (!hphtVal) {
+            showToast('Silakan pilih tanggal HPHT terlebih dahulu.', 'error');
+            return;
+          }
+          state.hpht = hphtVal;
+          state.cycleLength = clampNumber(document.getElementById('input-cycle-length').value, 21, 45, 28);
+          state.periodDuration = clampNumber(document.getElementById('input-period-duration').value, 2, 10, 5);
+          state.lutealLength = clampNumber(document.getElementById('input-luteal-length').value, 10, 16, 14);
+          saveState();
+
+          // Arahkan kalender ke bulan ovulasi siklus terdekat agar langsung terlihat
+          const diffFromStart = diffDays(todayDate, parseDateKey(state.hpht));
+          const activeIdx = diffFromStart >= state.cycleLength ? Math.floor(diffFromStart / state.cycleLength) : 0;
+          const ovDate = getCycleData(activeIdx).ovulation;
+          viewYear = ovDate.getFullYear();
+          viewMonth = ovDate.getMonth();
+          selectedDateKey = toDateKey(ovDate);
+
+          renderAll();
+          showToast('Siklus berhasil dihitung & disimpan!');
+          if (window.innerWidth < 1024) {
+            document.getElementById('results-anchor').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        });
+
+        // Navigasi kalender
+        document.getElementById('btn-prev-month').addEventListener('click', () => {
+          viewMonth--;
+          if (viewMonth < 0) {
+            viewMonth = 11;
+            viewYear--;
+          }
+          renderCalendar();
+        });
+
+        document.getElementById('btn-next-month').addEventListener('click', () => {
+          viewMonth++;
+          if (viewMonth > 11) {
+            viewMonth = 0;
+            viewYear++;
+          }
+          renderCalendar();
+        });
+
+        document.getElementById('btn-jump-today').addEventListener('click', () => {
+          viewYear = todayDate.getFullYear();
+          viewMonth = todayDate.getMonth();
+          selectedDateKey = toDateKey(todayDate);
+          renderCalendar();
+          renderSelectedDayPanel();
+        });
+
+        document.getElementById('btn-jump-ovulation').addEventListener('click', () => {
+          const diffFromStart = diffDays(todayDate, parseDateKey(state.hpht));
+          const activeIdx = diffFromStart >= state.cycleLength ? Math.floor(diffFromStart / state.cycleLength) : 0;
+          const ovDate = getCycleData(activeIdx).ovulation;
+          viewYear = ovDate.getFullYear();
+          viewMonth = ovDate.getMonth();
+          selectedDateKey = toDateKey(ovDate);
+          renderCalendar();
+          renderSelectedDayPanel();
+          showToast(`Menampilkan puncak ovulasi: ${formatShortID(ovDate)}`, 'info');
+        });
+
+        // Simpan catatan harian
+        document.getElementById('daily-log-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const intercourse = document.getElementById('log-intercourse').checked;
+          const mucus = document.getElementById('log-mucus').value;
+          const lh = document.getElementById('log-lh').value;
+          const bbtRaw = document.getElementById('log-bbt').value.trim();
+          const notes = document.getElementById('log-notes').value.trim();
+
+          if (bbtRaw) {
+            const bbtVal = Number(bbtRaw);
+            if (Number.isNaN(bbtVal) || bbtVal < 35 || bbtVal > 40) {
+              showToast('Masukkan suhu basal yang wajar (35.0 – 40.0 °C).', 'error');
+              return;
+            }
+          }
+
+          if (!intercourse && !mucus && !lh && !bbtRaw && !notes) {
+            const existingVits = getCheckedVitaminIds(selectedDateKey);
+            if (existingVits.length > 0) {
+              state.logs[selectedDateKey] = { vitamins: existingVits };
+            } else {
+              delete state.logs[selectedDateKey];
+            }
+            saveState();
+            renderCalendar();
+            renderSelectedDayPanel();
+            renderBbtTab();
+            showToast('Tidak ada catatan baru diisi.', 'info');
+            return;
+          }
+
+          const existingVits = getCheckedVitaminIds(selectedDateKey);
+          state.logs[selectedDateKey] = {
+            intercourse,
+            mucus,
+            lh,
+            bbt: bbtRaw,
+            notes,
+            vitamins: existingVits,
+            isDemoBbt: false,
+          };
+          saveState();
+          renderCalendar();
+          renderSelectedDayPanel();
+          renderBbtTab();
+          showToast(`Catatan ${formatShortID(parseDateKey(selectedDateKey))} disimpan!`);
+        });
+
+        // Hapus catatan harian (tetap menyimpan checklist vitamin jika ada)
+        document.getElementById('btn-clear-day-log').addEventListener('click', () => {
+          const existingVits = getCheckedVitaminIds(selectedDateKey);
+          if (existingVits.length > 0) {
+            state.logs[selectedDateKey] = { vitamins: existingVits };
+          } else {
+            delete state.logs[selectedDateKey];
+          }
+          saveState();
+          renderCalendar();
+          renderSelectedDayPanel();
+          renderBbtTab();
+          showToast('Catatan harian dihapus.', 'info');
+        });
+
+        // Tambah riwayat siklus haid
+        document.getElementById('history-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const dateVal = document.getElementById('input-history-date').value;
+          if (!dateVal) {
+            showToast('Pilih tanggal HPHT yang ingin ditambahkan.', 'error');
+            return;
+          }
+          if (state.history.includes(dateVal)) {
+            showToast('Tanggal tersebut sudah ada di riwayat.', 'info');
+            return;
+          }
+          state.history.push(dateVal);
+          document.getElementById('input-history-date').value = '';
+          saveState();
+          renderHistory();
+          showToast('Tanggal riwayat ditambahkan!');
+        });
+
+        // Terapkan rata-rata riwayat ke kalkulator utama
+        document.getElementById('btn-apply-average').addEventListener('click', () => {
+          if (!computedAverageCycle) return;
+          state.cycleLength = computedAverageCycle;
+          const latestHistory = [...state.history].sort((a, b) => (a > b ? -1 : 1))[0];
+          if (latestHistory) {
+            state.hpht = latestHistory;
+          }
+          saveState();
+          renderAll();
+          switchTab('calendar');
+          showToast(`Rata-rata ${computedAverageCycle} hari diterapkan ke kalkulator!`);
+        });
+
+        // Salin jadwal untuk pasangan
+        document.getElementById('btn-copy-summary').addEventListener('click', copyScheduleSummary);
+
+        // Toggle mode gelap / terang
+        document.getElementById('btn-toggle-theme').addEventListener('click', () => {
+          const nextTheme = isDarkMode() ? 'light' : 'dark';
+          applyTheme(nextTheme, true);
+          showToast(nextTheme === 'dark' ? 'Mode gelap diaktifkan.' : 'Mode terang diaktifkan.', 'info');
+        });
+
+        // Kontrol halaman loading & panduan awal
+        document.getElementById('btn-open-guide').addEventListener('click', () => {
+          startIntroSequence(true);
+        });
+        document.getElementById('btn-skip-loading').addEventListener('click', () => {
+          showIntroGuideStage();
+        });
+        document.getElementById('intro-tab-usage').addEventListener('click', () => {
+          setIntroGuideStep('usage');
+        });
+        document.getElementById('intro-tab-formula').addEventListener('click', () => {
+          setIntroGuideStep('formula');
+        });
+        document.getElementById('btn-intro-prev').addEventListener('click', () => {
+          setIntroGuideStep('usage');
+        });
+        document.getElementById('btn-intro-next').addEventListener('click', () => {
+          if (introStep === 'usage') {
+            setIntroGuideStep('formula');
+          } else {
+            closeIntroOverlay();
+          }
+        });
+        document.getElementById('btn-intro-direct-close').addEventListener('click', () => {
+          closeIntroOverlay();
+        });
+        document.getElementById('btn-inline-manage-vit').addEventListener('click', () => {
+          switchTab('vitamins');
+        });
+        document.getElementById('btn-open-vitamins-tab').addEventListener('click', () => {
+          switchTab('vitamins');
+        });
+
+        // Navigasi tanggal checklist vitamin
+        document.getElementById('btn-vit-prev-day').addEventListener('click', () => {
+          vitaminViewDateKey = toDateKey(addDays(parseDateKey(vitaminViewDateKey), -1));
+          renderVitaminsTab();
+        });
+        document.getElementById('btn-vit-today').addEventListener('click', () => {
+          vitaminViewDateKey = toDateKey(todayDate);
+          renderVitaminsTab();
+        });
+        document.getElementById('btn-vit-next-day').addEventListener('click', () => {
+          vitaminViewDateKey = toDateKey(addDays(parseDateKey(vitaminViewDateKey), 1));
+          renderVitaminsTab();
+        });
+
+        // Pengaturan pengingat jam vitamin harian
+        document.getElementById('toggle-vitamin-reminder').addEventListener('change', (e) => {
+          state.vitaminReminder.enabled = e.target.checked;
+          saveState();
+          renderSidebarVitaminWidget();
+          renderVitaminsTab();
+          showToast(e.target.checked ? 'Pengingat harian diaktifkan.' : 'Pengingat harian dimatikan.', 'info');
+        });
+        document.getElementById('input-reminder-time').addEventListener('change', (e) => {
+          if (e.target.value) {
+            state.vitaminReminder.time = e.target.value;
+            state.vitaminReminder.lastNotifiedDate = '';
+            saveState();
+            checkVitaminReminder();
+            showToast(`Jam pengingat diatur ke pukul ${e.target.value}.`);
+          }
+        });
+        document.getElementById('btn-request-notification').addEventListener('click', () => {
+          if (!('Notification' in window)) {
+            showToast('Browser ini tidak mendukung notifikasi desktop. Pengingat tetap tampil di aplikasi.', 'info');
+            return;
+          }
+          try {
+            window.Notification.requestPermission().then((perm) => {
+              if (perm === 'granted') {
+                showToast('Notifikasi browser aktif! Anda akan diingatkan sesuai jadwal.');
+              } else {
+                showToast('Izin notifikasi ditolak. Pengingat tetap tampil di dalam aplikasi.', 'info');
+              }
+            }).catch(() => {
+              showToast('Browser membatasi permintaan izin notifikasi di pratinjau ini.', 'info');
+            });
+          } catch (err) {
+            showToast('Izin notifikasi tidak tersedia di lingkungan pratinjau.', 'info');
+          }
+        });
+
+        // Tambah vitamin kustom baru
+        document.getElementById('add-vitamin-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('new-vit-name').value.trim();
+          const dose = document.getElementById('new-vit-dose').value.trim();
+          const slot = document.getElementById('new-vit-slot').value;
+          if (!name) {
+            showToast('Masukkan nama vitamin terlebih dahulu.', 'error');
+            return;
+          }
+          state.vitamins.push({
+            id: `vit_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            name,
+            dose,
+            slot,
+          });
+          document.getElementById('new-vit-name').value = '';
+          document.getElementById('new-vit-dose').value = '';
+          saveState();
+          renderSelectedDayPanel();
+          renderSidebarVitaminWidget();
+          renderVitaminsTab();
+          showToast(`${name} ditambahkan ke jadwal harian!`);
+        });
+
+        // Filter & aksi tab Grafik Suhu Basal (BBT)
+        document.querySelectorAll('.bbt-range-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            bbtRange = btn.getAttribute('data-bbt-range');
+            renderBbtTab();
+          });
+        });
+        document.getElementById('btn-load-demo-bbt').addEventListener('click', loadSampleBbtData);
+        document.getElementById('btn-clear-demo-bbt').addEventListener('click', clearSampleBbtData);
+
+        document.getElementById('quick-bbt-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const dateVal = document.getElementById('quick-bbt-date').value;
+          const tempRaw = document.getElementById('quick-bbt-temp').value.trim();
+          const tempVal = Number(tempRaw);
+          if (!dateVal) {
+            showToast('Pilih tanggal pengukuran suhu.', 'error');
+            return;
+          }
+          if (!tempRaw || Number.isNaN(tempVal) || tempVal < 35 || tempVal > 40) {
+            showToast('Masukkan suhu basal yang wajar (35.0 – 40.0 °C).', 'error');
+            return;
+          }
+          if (!state.logs[dateVal]) state.logs[dateVal] = {};
+          state.logs[dateVal].bbt = tempVal.toFixed(2);
+          state.logs[dateVal].isDemoBbt = false;
+          document.getElementById('quick-bbt-temp').value = '';
+          saveState();
+          renderCalendar();
+          renderSelectedDayPanel();
+          renderBbtTab();
+          showToast(`Suhu basal ${tempVal.toFixed(2)}°C untuk ${formatShortID(parseDateKey(dateVal))} disimpan!`);
+        });
+
+        // Responsif: gambar ulang grafik BBT saat ukuran layar berubah
+        window.addEventListener('resize', () => {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(() => {
+            if (currentTab === 'bbt') {
+              renderBbtChart();
+            }
+          }, 180);
+        });
+
+        // Modal konfirmasi reset data
+        const resetModal = document.getElementById('reset-modal');
+        document.getElementById('btn-open-reset').addEventListener('click', () => {
+          resetModal.classList.remove('hidden');
+          resetModal.classList.add('flex');
+        });
+        document.getElementById('btn-cancel-reset').addEventListener('click', () => {
+          resetModal.classList.add('hidden');
+          resetModal.classList.remove('flex');
+        });
+        resetModal.addEventListener('click', (e) => {
+          if (e.target === resetModal) {
+            resetModal.classList.add('hidden');
+            resetModal.classList.remove('flex');
+          }
+        });
+        document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+          const currentTheme = state.theme;
+          state = getDefaultState();
+          state.theme = currentTheme;
+          saveState();
+          viewYear = todayDate.getFullYear();
+          viewMonth = todayDate.getMonth();
+          selectedDateKey = toDateKey(todayDate);
+          vitaminViewDateKey = toDateKey(todayDate);
+          resetModal.classList.add('hidden');
+          resetModal.classList.remove('flex');
+          applyTheme(currentTheme, false);
+          renderAll();
+          showToast('Semua data telah direset ke pengaturan awal.', 'info');
+        });
+      }
+
+      // =========================================================================
+      // 14. INISIALISASI APLIKASI
+      // =========================================================================
+      window.addEventListener('DOMContentLoaded', () => {
+        applyTheme(state.theme || getPreferredTheme(), false);
+        bindEvents();
+        renderAll();
+        startIntroSequence(false);
+        checkVitaminReminder();
+        // Periksa pengingat vitamin secara berkala setiap 30 detik selama halaman terbuka
+        setInterval(checkVitaminReminder, 30000);
+      });
+    })();
+  </script>
+</body>
+</html>
